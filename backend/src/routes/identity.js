@@ -23,7 +23,19 @@ export function identityRouter({config,firebaseAuth}) {
   }
   if (input.departmentId) throw new HttpError(422,'DEPARTMENT_NOT_SUPPORTED','Department selection not yet enabled');
   const draft=newUserFromVerifiedIdentity({claims:req.firebaseClaims,email,input,universityId:config.universityId});
-  const created=await User.findOneAndUpdate({firebaseUid:draft.firebaseUid},{$setOnInsert:draft},{upsert:true,new:true,runValidators:true,setDefaultsOnInsert:true});
+  let created;
+  try {
+    created=await User.findOneAndUpdate({firebaseUid:draft.firebaseUid},{$setOnInsert:draft},{upsert:true,new:true,runValidators:true,setDefaultsOnInsert:true});
+  } catch (err) {
+    if(err?.code!==11000) throw err;
+    // A concurrent request for this verified identity may have completed first.
+    const ownProfile=await User.findOne({firebaseUid:draft.firebaseUid,universityId:draft.universityId,emailNormalized:email});
+    if(ownProfile) return res.status(200).json(data(ownProfile));
+    if(err.keyPattern?.registrationNo && draft.registrationNo) {
+      throw new HttpError(409,'REGISTRATION_IN_USE','This registration number is already in use. Enter your own full number or leave it blank.');
+    }
+    throw new HttpError(409,'PROFILE_CONFLICT','Your profile could not be created because a unique campus record already exists. Contact the campus administrator for review.');
+  }
   if (created.emailNormalized!==email || String(created.universityId)!==config.universityId) throw new HttpError(409,'PROFILE_CONFLICT','Profile requires administrator review');
   return res.status(201).json(data(created));
  }));

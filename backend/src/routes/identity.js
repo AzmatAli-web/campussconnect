@@ -28,6 +28,7 @@ export function identityRouter({config,firebaseAuth}) {
     created=await User.findOneAndUpdate({firebaseUid:draft.firebaseUid},{$setOnInsert:draft},{upsert:true,new:true,runValidators:true,setDefaultsOnInsert:true});
   } catch (err) {
     if(err?.code!==11000) throw err;
+    console.warn('[profile conflict] unique index fields:',Object.keys(err.keyPattern??{}).join(',') || 'unknown');
     // A concurrent request for this verified identity may have completed first.
     const ownProfile=await User.findOne({firebaseUid:draft.firebaseUid,universityId:draft.universityId,emailNormalized:email});
     if(ownProfile) return res.status(200).json(data(ownProfile));

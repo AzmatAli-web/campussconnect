@@ -3,8 +3,8 @@ import {createUserWithEmailAndPassword,sendEmailVerification,signInWithEmailAndP
 import {auth,firebaseConfigured} from './firebase';
 import {callApi} from './api';
 import CampusWorkspace from './CampusWorkspace.jsx';
-const domain=(import.meta.env.VITE_UNIVERSITY_EMAIL_DOMAIN||'').trim().toLowerCase();
-const matchesUniversity=email=>domain&&email.toLowerCase().trim().endsWith('@'+domain);
+const domains=(import.meta.env.VITE_UNIVERSITY_EMAIL_DOMAIN||'').split(',').map(value=>value.trim().toLowerCase()).filter(Boolean);
+const matchesUniversity=email=>domains.some(domain=>email.toLowerCase().trim().endsWith('@'+domain));
 const readableError=err=>{
  const map={
   'auth/email-already-in-use':'An account already exists with this email.',
@@ -33,7 +33,7 @@ export default function App(){
  },[]);
  async function handleCredentials(e){
   e.preventDefault();setError('');setMessage('');
-  if(mode==='register' && !matchesUniversity(email)){setError('Use your verified university email ending in @'+(domain||'the approved domain'));return;}
+  if(mode==='register' && !matchesUniversity(email)){setError('Use an email from an approved domain: '+domains.join(', '));return;}
   setBusy(true);
   try{
    if(mode==='register'){
@@ -88,7 +88,7 @@ export default function App(){
    {error&&<p role="alert" className="error">{error}</p>}
    {message&&<p role="status" className="success">{message}</p>}
    {firebaseConfigured&&!loading&&!user&&<form onSubmit={handleCredentials}>
-    <label>University email<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={'student@'+(domain||'university.edu.pk')}/></label>
+    <label>{domains.includes('gmail.com')?'Email':'University email'}<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={'student@'+(domains[0]||'university.edu.pk')}/></label>
     <label>Password<input required minLength={6} type="password" autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)}/></label>
     <button disabled={busy} type="submit">{busy?'Working…':mode==='login'?'Sign in':'Create account'}</button>
     <button className="link" type="button" onClick={()=>{setMode(mode==='login'?'register':'login');setError('');setMessage('');}}>{mode==='login'?'New here? Create a student account':'Already registered? Sign in'}</button>

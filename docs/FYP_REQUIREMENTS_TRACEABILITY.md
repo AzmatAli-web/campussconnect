@@ -1,5 +1,7 @@
 # CampusConnect requirements and implementation traceability
 
+[CampusConnect UML use cases (M134)](USE_CASES.md)
+
 Milestone 114 reconciles the **CampusConnect Smart Campus Platform — FYP Project Concept & Design** (especially sections 5–11 and 14–16) with the [Milestone 113 baseline](https://github.com/AzmatAli-web/campussconnect/commit/6fcd6fea55275d171331df41c987cb01679a1670). Use-case names below follow the supplied concept. No new numerical IDs have been assigned to the v1.4 diagrams. The historical design pack was referenced in earlier development; this review uses the supplied concept and observable implementation and does not certify every field in those separate binaries.
 
 ## Actor and workflow matrix

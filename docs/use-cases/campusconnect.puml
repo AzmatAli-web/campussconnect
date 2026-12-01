@@ -1,0 +1,121 @@
+@startuml shared
+left to right direction
+actor "Campus member" as actor1
+rectangle "CampusConnect · Shared campus access" {
+  usecase "Sign in" as u0
+  usecase "Manage own campus profile" as u1
+  usecase "View announcements" as u2
+  usecase "Read notification inbox" as u3
+}
+actor1 -- u0
+actor1 -- u1
+actor1 -- u2
+actor1 -- u3
+@enduml
+
+@startuml student
+left to right direction
+actor "Student" as actor1
+rectangle "CampusConnect · Student campus services" {
+  usecase "Register a student account" as u0
+  usecase "Browse and search events" as u1
+  usecase "Register for an event" as u2
+  usecase "View own QR ticket" as u3
+  usecase "Browse and filter marketplace listings" as u4
+  usecase "Create a listing" as u5
+  usecase "Manage own listings" as u6
+  usecase "Report a marketplace listing" as u7
+  usecase "Report a lost or found item" as u8
+  usecase "Search lost and found" as u9
+  usecase "View potential matches" as u10
+  usecase "View and download academic resources" as u11
+  usecase "Submit and track own complaints" as u12
+  usecase "Send and receive private messages" as u13
+  usecase "Use campus AI assistant" as u14
+  usecase "Browse societies and request membership" as u15
+  usecase "Check registration ownership" as requiredCheck
+}
+actor1 -- u0
+actor1 -- u1
+actor1 -- u2
+actor1 -- u3
+actor1 -- u4
+actor1 -- u5
+actor1 -- u6
+actor1 -- u7
+actor1 -- u8
+actor1 -- u9
+actor1 -- u10
+actor1 -- u11
+actor1 -- u12
+actor1 -- u13
+actor1 -- u14
+actor1 -- u15
+u3 ..> requiredCheck : <<include>>
+@enduml
+
+@startuml faculty
+left to right direction
+actor "Faculty" as actor1
+rectangle "CampusConnect · Faculty workspace" {
+  usecase "Publish academic announcements" as u0
+  usecase "Create and manage faculty events" as u1
+  usecase "Record event attendance" as u2
+  usecase "Upload and manage academic resources" as u3
+}
+actor1 -- u0
+actor1 -- u1
+actor1 -- u2
+actor1 -- u3
+@enduml
+
+@startuml society
+left to right direction
+actor "Society Manager" as actor1
+rectangle "CampusConnect · Society workspace" {
+  usecase "Publish society announcements" as u0
+  usecase "Create and manage society events" as u1
+  usecase "Record society event attendance" as u2
+  usecase "Review membership requests" as u3
+  usecase "View society directory entry" as u4
+  usecase "Edit assigned society profile" as u5
+  usecase "Check manager assignment" as requiredCheck
+}
+actor1 -- u0
+actor1 -- u1
+actor1 -- u2
+actor1 -- u3
+actor1 -- u4
+actor1 -- u5
+u5 ..> requiredCheck : <<include>>
+@enduml
+
+@startuml admin
+left to right direction
+actor "Administrator" as actor1
+rectangle "CampusConnect · Campus administration" {
+  usecase "Manage accounts and role assignments" as u0
+  usecase "Moderate announcements" as u1
+  usecase "Review and cancel campus events" as u2
+  usecase "Manage societies and manager assignments" as u3
+  usecase "Moderate marketplace listings and reports" as u4
+  usecase "Moderate lost and found items" as u5
+  usecase "Archive academic resources" as u6
+  usecase "Manage complaint workflow" as u7
+  usecase "Review conversation reports" as u8
+  usecase "Review campus dashboard counts" as u9
+  usecase "Review privileged activity" as u10
+}
+actor1 -- u0
+actor1 -- u1
+actor1 -- u2
+actor1 -- u3
+actor1 -- u4
+actor1 -- u5
+actor1 -- u6
+actor1 -- u7
+actor1 -- u8
+actor1 -- u9
+actor1 -- u10
+@enduml
+

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {navigationFor} from '../src/dashboard-domain.js';
-import {MAX_ASSIGNMENTS,assignmentFields,assignmentStatus,assignmentSummary,countdownLabel,sortAssignments,plannerKey,readAssignments,todayAtCampus,writeAssignments} from '../src/assignment-planner.js';
+import {MAX_ASSIGNMENTS,nextCampusDate,assignmentFields,assignmentStatus,assignmentSummary,countdownLabel,sortAssignments,plannerKey,readAssignments,todayAtCampus,writeAssignments} from '../src/assignment-planner.js';
 
 const student={status:'active',activeRoles:['student'],_id:'a'.repeat(24),universityId:'b'.repeat(24)};
 const fields={title:'Programming assignment',course:'SCD',due:'2028-02-29',priority:'medium'};
@@ -91,4 +91,15 @@ test('deadline metrics, countdown and sorting are deterministic around campus da
  assert.equal(sortAssignments([...data].reverse())[0].id,data[0].id);
  const tied=[{...make(7),priority:'low'},{...make(8),priority:'high'}];
  assert.equal(sortAssignments(tied)[0].priority,'high');
+});
+
+test('new deadlines must follow the campus date, even at midnight or year end',()=>{
+ const today=todayAtCampus(new Date('2026-12-31T19:00:00Z'));
+ assert.equal(today,'2027-01-01');
+ for(const due of ['2026-12-31',today]){
+  assert.throws(()=>assignmentFields({...fields,due},today),/after today/);
+ }
+ assert.equal(nextCampusDate('2026-12-31'),today);
+ assert.equal(assignmentFields({...fields,due:'2027-01-02'},today).due,'2027-01-02');
+ assert.equal(assignmentFields({...fields,due:'2026-12-31'}).due,'2026-12-31');
 });

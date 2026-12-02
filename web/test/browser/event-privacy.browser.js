@@ -442,10 +442,14 @@ test('real React workspace: two students share event counts, never receipts or r
   await a.getByRole('heading', {name: 'No open assignments'}).waitFor();
   await a.getByLabel('Assignment title').fill('Research outline');
   await a.getByLabel('Course (optional)').fill('CSC494');
-  await a.getByLabel('Due date (PKT)').fill('2000-01-02');
+  const dueInput = a.getByLabel('Due date (PKT)');
+  await dueInput.fill('2000-01-02');
+  await a.getByRole('button', {name: 'Add assignment'}).click();
+  assert.equal(await dueInput.evaluate(input=>input.validity.rangeUnderflow),true);
+  await dueInput.fill(await dueInput.getAttribute('min'));
   await a.getByRole('button', {name: 'Add assignment'}).click();
   const assignment = a.getByRole('article', {name: 'Research outline'});
-  await assignment.getByText('Overdue', {exact:true}).waitFor();
+  await assignment.getByText('Upcoming', {exact:true}).waitFor();
   await checkReflow(a,320);
   await assignment.getByRole('button', {name: 'Edit', exact:true}).click();
   await a.getByLabel('Assignment title').fill('Research outline revised');
@@ -459,7 +463,7 @@ test('real React workspace: two students share event counts, never receipts or r
   await revised.getByText('Completed', {exact:true}).waitFor();
   await revised.getByRole('button', {name: 'Reopen'}).click();
   await a.getByLabel('Show assignments').selectOption('open');
-  await revised.getByText('Overdue', {exact:true}).waitFor();
+  await revised.getByText('Upcoming', {exact:true}).waitFor();
   await navigate(sameBrowserB, /Assignment Tracker/);
   await sameBrowserB.getByRole('heading', {name: 'No open assignments'}).waitFor();
   assert.equal(await sameBrowserB.getByText('Research outline revised').count(),0);

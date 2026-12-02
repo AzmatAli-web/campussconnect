@@ -23,7 +23,13 @@ export function formatDeadline(value) {
   return displayDate.format(new Date(value + 'T00:00:00Z'));
 }
 
-export function assignmentFields(values) {
+export function nextCampusDate(today) {
+  const date = new Date(today + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0,10);
+}
+
+export function assignmentFields(values, afterDate) {
   const title = typeof values?.title === 'string' ? values.title.trim() : '';
   const course = typeof values?.course === 'string' ? values.course.trim() : '';
   const due = values?.due;
@@ -32,6 +38,7 @@ export function assignmentFields(values) {
   if (typeof due !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(due)) throw new Error('Enter a valid due date.');
   const date = new Date(due + 'T00:00:00Z');
   if (!Number.isFinite(date.valueOf()) || date.toISOString().slice(0,10) !== due) throw new Error('Enter a valid due date.');
+  if (afterDate && due <= afterDate) throw new Error('Choose a due date after today (PKT).');
   const priority = values?.priority ?? 'medium';
   if (!PRIORITIES.includes(priority)) throw new Error('Choose a valid priority.');
   return {title,course,due,priority};

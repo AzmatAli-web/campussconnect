@@ -34,9 +34,13 @@ test('Admin Lab uses real UI and API with disposable records', {timeout: 180_000
   const administration = () => navigation.getByRole('button', {name: /Administration/});
   await administration().click();
   await page.getByText('Restricted Admin workspace', {exact: true}).waitFor();
+  assert.equal(await page.getByRole('button', {name: /View roster/}).count(),0);
+  await page.getByRole('button', {name:'Event rosters',exact:true}).click();
   await page.getByRole('button', {name: /View roster/}).click();
   await page.locator('.wc-roster').getByText('Test Student', {exact: true}).waitFor();
 
+  await page.getByRole('button', {name:'Create a society',exact:true}).click();
+  assert.equal(await page.getByRole('button', {name: /View roster/}).count(),0);
   const society = page.locator('section').filter({has: page.getByRole('heading', {name: 'Create society', exact: true})});
   await society.getByLabel('Name', {exact: true}).fill('Test Computing Society');
   await society.getByLabel('Slug', {exact: true}).fill('test-computing-society');
@@ -59,6 +63,7 @@ test('Admin Lab uses real UI and API with disposable records', {timeout: 180_000
   const editor = await context.newPage();
   await editor.goto(lab.url);
   await editor.locator('.wc-sidebar nav').getByRole('button', {name: /Administration/}).click();
+  await editor.getByRole('button',{name:'Assistant knowledge sources',exact:true}).click();
   const panel = editor.locator('section').filter({has: editor.getByRole('heading', {name: 'Assistant knowledge sources', exact: true})}).last();
   await panel.getByLabel('Title', {exact: true}).fill(question);
   await panel.getByLabel('Source reference').fill('Fictional release handbook, page 1');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {buildEventCalendar, canExportEvent} from '../src/event-calendar.js';
+import {buildEventCalendar, buildStudyBlockCalendar, canExportEvent} from '../src/event-calendar.js';
 
 const now = Date.parse('2026-11-14T10:30:00Z');
 const event = {
@@ -45,5 +45,22 @@ test('cancelled, started, malformed or timezone-ambiguous events do not export',
   ]) {
     assert.equal(canExportEvent({...event, ...change}, now), false);
     assert.equal(buildEventCalendar({...event, ...change}, now), null);
+  }
+});
+
+test('study export keeps its UID after a move and exports only the selected session', () => {
+  const block = {id: 'block-1', title: 'Review, chapter 2', start: now, end: now + 900000, account: 'private-account'};
+  const original = buildStudyBlockCalendar(block, now);
+  const moved = buildStudyBlockCalendar({...block, start: now + 900000, end: now + 1800000}, now);
+  assert.equal(original.name, 'campusconnect-study-block-1.ics');
+  for (const file of [original, moved]) {
+    assert.ok(file.contents.includes('UID:block-1@study.campusconnect.invalid\r\n'));
+    assert.ok(file.contents.includes('SUMMARY:Review\\, chapter 2\r\nCLASS:PRIVATE'));
+    assert.ok(!file.contents.includes(block.account));
+  }
+  assert.ok(original.contents.includes('DTSTART:20261114T103000Z'));
+  assert.ok(moved.contents.includes('DTSTART:20261114T104500Z\r\nDTEND:20261114T110000Z'));
+  for (const invalid of [{end: now}, {start: NaN}, {end: 9e15}, {id: '../bad'}, {title: ''}]) {
+    assert.equal(buildStudyBlockCalendar({...block, ...invalid}, now), null);
   }
 });

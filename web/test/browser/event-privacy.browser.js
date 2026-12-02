@@ -511,6 +511,9 @@ test('real React workspace: two students share event counts, never receipts or r
   });
   const original=await readStudy();
   const source=original.rows[0];
+  const [studyFile]=await Promise.all([a.waitForEvent('download'),
+    finder.getByRole('button',{name:'Export Algorithms revision as calendar file'}).click()]);
+  assert.equal(studyFile.suggestedFilename(),'campusconnect-study-'+source.id+'.ics');
   await finder.getByRole('button',{name:'Reschedule',exact:true}).click();
   const destination=finder.getByRole('button',{name:/^Move to /}).first();
   const [,day,time]=/Move to (\d{4}-\d{2}-\d{2}) · (\d{2}:\d{2}:\d{2})/.exec(await destination.innerText());

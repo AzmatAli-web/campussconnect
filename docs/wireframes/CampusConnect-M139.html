@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CampusConnect · Registration and faculty review wireframes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:#172e42;font:1rem/1.5 system-ui,sans-serif}
+header{background:#12334a;color:white;padding:1rem max(1rem,calc((100% - 64rem)/2))}
+main{max-width:66rem;margin:2rem auto;padding:0 1rem}
+header strong{font-size:1.25rem}header small{display:block;color:#c9e6e5}
+h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:0 0 .4rem}h2{font-size:1.2rem;margin:0}
+.layout{display:grid;grid-template-columns:minmax(13rem,1fr) minmax(0,2.4fr);gap:1rem;align-items:start}
+aside,article{background:white;border:1px solid #ced9df;border-radius:.75rem;padding:1.25rem}
+label,fieldset{display:block;margin:1rem 0}label span{display:block;font-weight:600;margin-bottom:.3rem}
+input:not([type=checkbox]),textarea,select,button{font:inherit;border-radius:.4rem}
+input:not([type=checkbox]),textarea,select{width:100%;padding:.6rem;border:1px solid #8396a0}
+textarea{resize:vertical}button{border:1px solid #77909c;background:white;color:#12334a;padding:.55rem .8rem;cursor:pointer}
+aside button{display:block;margin:.55rem 0;width:100%;text-align:left}
+button[aria-pressed=true],button[type=submit]{background:#145e62;color:white;border-color:#145e62}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #a65a00;outline-offset:2px}
+fieldset{border:0;padding:0}fieldset:disabled{opacity:.75}.status:not(:empty){margin-top:1rem;border-left:4px solid #177477;background:#eaf4f3;padding:.75rem}
+.meta{color:#41596b}.actions{display:flex;flex-wrap:wrap;gap:.6rem}
+[hidden]{display:none!important}@media(max-width:42rem){.layout{grid-template-columns:1fr}main{margin:1rem auto}}
+</style>
+</head>
+<body>
+<header><strong>CampusConnect</strong><small>Interactive wireframes · fictional records</small></header>
+<main class="layout">
+<aside aria-label="Wireframe controls"><h2>Choose a workflow</h2>
+<button id="student" aria-pressed="true">Student registration</button>
+<button id="admin" aria-pressed="false">Faculty approval</button>
+<label><span>Scenario</span><select id="scenario">
+<option value="success">Successful submission</option><option value="conflict">Conflicting update</option><option value="retry">Temporary service failure</option>
+</select></label><button id="restart">Restart this scenario</button>
+</aside>
+<article aria-labelledby="heading"><h1 id="heading">Event registration</h1>
+<form id="form">
+<fieldset id="fields"><legend id="context">Student workspace</legend>
+<div id="event"><h2>Campus research workshop</h2><p class="meta" id="seat">Seminar Hall A · One seat available</p>
+<p>Your private receipt will use <strong>student@example.edu</strong>.</p></div>
+<div id="review" hidden><h2 id="applicant">Pending faculty application</h2><p class="meta">Sam Malik · faculty@example.edu</p>
+<label><span>Evidence method</span><select id="method"><option>Verified faculty roster / email</option><option>Document independently reviewed</option></select></label>
+<label><span>Evidence reference</span><input id="reference" required minlength="6" maxlength="300" placeholder="e.g. Roster entry 014"></label>
+<label><span>Review note</span><textarea id="note" required minlength="10" maxlength="1000" rows="2"></textarea></label>
+<label><input id="attest" type="checkbox" required> I independently verified this applicant’s faculty identity.</label>
+</div></fieldset>
+<div class="actions"><button id="submit" type="submit">Register for event</button></div>
+</form>
+<div class="status" role="status" aria-live="polite" id="status"></div>
+</article></main>
+<script>
+const byId = id => document.getElementById(id);
+const form = byId('form');
+const scenario = byId('scenario');
+const reviewInputs = Array.from(byId('review').querySelectorAll('input, select, textarea'));
+let workflow = 'student';
+let phase = 'ready';
+
+function resetFlow() {
+  const faculty = workflow === 'admin';
+  phase = 'ready';
+  form.reset();
+  byId('fields').disabled = false;
+  byId('seat').textContent = 'Seminar Hall A · One seat available';
+  byId('applicant').textContent = 'Pending faculty application';
+  byId('submit').hidden = false;
+  byId('heading').textContent = faculty ? 'Faculty approval' : 'Event registration';
+  byId('context').textContent = faculty ? 'Administrator workspace' : 'Student workspace';
+  byId('event').hidden = faculty;
+  byId('review').hidden = !faculty;
+  for (const input of reviewInputs) input.disabled = !faculty;
+  for (const id of ['student','admin']) byId(id).setAttribute('aria-pressed', String(id === workflow));
+  byId('submit').textContent = faculty ? 'Approve faculty' : 'Register for event';
+  byId('status').textContent = '';
+}
+for (const id of ['student','admin']) {
+  byId(id).addEventListener('click', () => {
+    if (workflow === id) return;
+    workflow = id;
+    resetFlow();
+  });
+}
+scenario.addEventListener('change', resetFlow);
+byId('restart').addEventListener('click', resetFlow);
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (phase === 'finished') return;
+  const faculty = workflow === 'admin';
+  const status = byId('status');
+  if (phase === 'ready' && scenario.value === 'retry') {
+    phase = 'retry';
+    byId('fields').disabled = true;
+    status.textContent = faculty
+      ? 'Identity verification is temporarily unavailable. Your review is retained for retry.'
+      : 'The service is temporarily unavailable. Retry the same registration request.';
+    byId('submit').textContent = faculty ? 'Retry verification' : 'Retry registration';
+    return;
+  }
+  phase = 'finished';
+  byId('fields').disabled = true;
+  byId('submit').hidden = true;
+  if (faculty) byId('applicant').textContent = 'Reviewed faculty application';
+  else byId('seat').textContent = 'Seminar Hall A · Registration full';
+  if (scenario.value === 'conflict') {
+    status.textContent = faculty
+      ? 'Another administrator already reviewed this applicant. This review made no changes.'
+      : 'Another student claimed the last seat. No registration was created for you.';
+  } else {
+    status.textContent = faculty
+      ? 'Faculty access approved for Sam Malik. The decision was recorded in the audit trail.'
+      : 'Registration confirmed. Your private receipt for Campus research workshop is DEMO-014.';
+  }
+  status.tabIndex = -1;
+  status.focus();
+});
+resetFlow();
+</script></body></html>

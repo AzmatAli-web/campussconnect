@@ -2,6 +2,8 @@
 
 These five views describe the same CampusConnect system. Each actor label describes a role. A person can hold several roles. The web dashboards share one React application. Flutter provides student access.
 
+[Event registration and faculty approval diagrams (M138)](WORKFLOW_DIAGRAMS.md)
+
 ## Shared campus access
 
 ![Shared campus access use cases](use-cases/shared.svg)

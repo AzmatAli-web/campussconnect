@@ -2,6 +2,8 @@
 
 A **college campus services platform** with a Flutter Android student app, React web portal, Node.js/Express API, Firebase email authentication and MongoDB.
 
+[System architecture and data flows](docs/SYSTEM_ARCHITECTURE.md) · [UML use cases](docs/USE_CASES.md)
+
 ## Current status
 
 The integrated development prototype is documented in the [Milestone 120 FYP handover](docs/FYP_HANDOVER.md), including setup, demo steps and the release decision. Students can use the Flutter app and React portal for campus services, calendars and personal study planning. Assignment reminders, weekly goals and study blocks are account-specific on the current device. The API uses campus authentication and server-enforced roles for shared data.

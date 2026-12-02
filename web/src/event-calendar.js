@@ -60,6 +60,21 @@ export function buildEventCalendar(event, now = Date.now()) {
   return {name: 'campusconnect-event-' + event.id + '.ics', contents: lines.map(foldLine).join('\r\n') + '\r\n'};
 }
 
+export function buildStudyBlockCalendar(block, now = Date.now()) {
+  if (typeof block?.id !== 'string' || !/^[a-z0-9_-]{1,128}$/i.test(block.id) ||
+      typeof block.title !== 'string' || !block.title.trim()) return null;
+  const {start, end} = block;
+  if (![start, end, now].every(value => Number.isSafeInteger(value) &&
+      Number.isFinite(new Date(value).getTime())) || Math.floor(end / 1000) <= Math.floor(start / 1000)) return null;
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CampusConnect//Study Planner//EN',
+    'BEGIN:VEVENT', 'UID:' + block.id + '@study.campusconnect.invalid',
+    'DTSTAMP:' + utc(now), 'DTSTART:' + utc(start), 'DTEND:' + utc(end),
+    'SUMMARY:' + textValue(block.title), 'CLASS:PRIVATE', 'END:VEVENT', 'END:VCALENDAR',
+  ];
+  return {name: 'campusconnect-study-' + block.id + '.ics', contents: lines.map(foldLine).join('\r\n') + '\r\n'};
+}
+
 export function downloadEventCalendar(event) {
   const file = buildEventCalendar(event);
   if (file) downloadCalendarFile(file);

@@ -1,4 +1,4 @@
-import {downloadCalendarFile} from './event-calendar.js';
+import {buildStudyBlockCalendar,downloadCalendarFile} from './event-calendar.js';
 import React,{useEffect,useMemo,useState} from 'react';
 import {readAssignments} from './assignment-planner.js';
 import {chooseTimetableGroup,readTimetablePreference} from './timetable-preference.js';
@@ -306,6 +306,12 @@ function FreeTimeFinder({verifyDay,storageKey,selected,slots,events,onSelect}){
   <h3>Study blocks this week</h3>
   {scheduled.length?<ul>{scheduled.map(block=><li key={block.id}>
    <strong>{block.title}</strong> · {dateName.format(block.start)} · {clock(block.start)}–{clock(block.end)} PKT
+   <button type="button" disabled={moving} aria-label={'Export '+block.title+' as calendar file'}
+    onClick={()=>{
+     const file=buildStudyBlockCalendar(block);
+     if(file) downloadCalendarFile(file);
+     else setError('This study block has an invalid calendar date or identifier.');
+    }}>Export .ics</button>
    <button type="button" disabled={moving} onClick={()=>setEditing(editing===block.id?null:block.id)}>Reschedule</button>
    {editing===block.id&&<fieldset><legend>Choose a new gap this week</legend>
     {gaps.filter(gap=>gap.end-gap.start>=block.end-block.start).length===0&&<p>No matching gap this week.</p>}

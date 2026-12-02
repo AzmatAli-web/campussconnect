@@ -30,4 +30,4 @@ Faculty actions require the appropriate verified role. A society manager acts wi
 
 The administrator view covers module-specific reports and the counts displayed in the dashboard. Institution-wide analytics remain a separate requirement. Staff complaint handling and finance-officer workflows are extensions to the four-role proposal and are tracked in the implementation matrix.
 
-[Editable UML source](use-cases/campusconnect.puml) · [Requirements, routes and evidence](FYP_REQUIREMENTS_TRACEABILITY.md)
+[Editable UML source](use-cases/campusconnect.puml) · [Requirements, routes and evidence](FYP_REQUIREMENTS_TRACEABILITY.md) · [Acceptance requirements](ACCEPTANCE_REQUIREMENTS.md)

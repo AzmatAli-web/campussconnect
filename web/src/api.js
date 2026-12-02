@@ -19,7 +19,7 @@ export async function callApi(path,user,{method='GET',body,headers={},includeMet
    method,cache:'no-store',headers:{Authorization:'Bearer '+token,...(body!==undefined?{'Content-Type':'application/json'}:{}),...headers},
    ...(body!==undefined?{body:JSON.stringify(body)}:{})
   });
- }catch{throw new Error('Cannot reach backend. Check that Express is running on port 4000.');}
+ }catch{throw Object.assign(new Error('Cannot reach backend. Check that Express is running on port 4000.'),{code:'NETWORK_UNAVAILABLE'});}
  const result=await readEnvelope(response,'Request failed');
  return includeMeta?{data:result.data,meta:result.meta}:result.data;
 }

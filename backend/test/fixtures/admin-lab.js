@@ -10,6 +10,8 @@ import {Event, EventRegistration} from '../../src/models/campus-content.js';
 
 const domain = 'campus.example.test';
 const people = {
+  reviewer: ['Second Test Admin', ['admin'], 'student', 'active', 'unverified'],
+  registrant: ['Test Registrant', ['student'], 'student', 'active', 'unverified'],
   admin: ['Test Admin', ['admin'], 'student', 'active', 'unverified'],
   student: ['Test Student', ['student'], 'student', 'active', 'unverified'],
   faculty: ['Test Faculty', ['faculty'], 'faculty', 'active', 'verified'],

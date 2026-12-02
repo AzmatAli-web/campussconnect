@@ -8,6 +8,8 @@ The integrated development prototype is documented in the [Milestone 120 FYP han
 
 The repository includes automated QA and an isolated Admin Lab. The development environment has a recorded student sign-in and dashboard check. Live acceptance of privileged roles, physical Android validation and a production release remain pending. See the [pilot acceptance record](docs/PILOT_ACCEPTANCE_RECORD.md) and [release QA guide](docs/RELEASE_QA.md).
 
+See the [entity–relationship diagrams and database constraints](docs/DATABASE_DESIGN.md) for the campus data model.
+
 ## Personal assignment tracker
 
 Active students can add, edit, complete, reopen and remove personal deadline reminders under **Assignment Tracker**. Due-date labels follow Pakistan Standard Time. Reminders stay in the current browser under the campus account's profile key. They are not synced, shared with faculty, or used as official submission records. Clearing browser data removes the planner entries.

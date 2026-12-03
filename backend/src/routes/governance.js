@@ -274,7 +274,6 @@ export function governanceRouter(deps) {
   router.post('/admin/staff-invitations',admin,asyncHandler(async(req,res)=>{
     const input=parseStaffInvitation(req.body,deps.config.domains);
     const invite=await transaction(async session=>{
-      await StaffInvitation.updateMany({universityId:uni,universityEmailNormalized:input.universityEmailNormalized,status:'pending',expiresAt:{$lte:new Date()}},{$set:{status:'expired'}},{session});
       const [created]=await StaffInvitation.create([{
         universityId:uni,...input,invitedBy:req.currentUser._id,
         expiresAt:new Date(Date.now()+7*24*3600*1000),status:'pending'

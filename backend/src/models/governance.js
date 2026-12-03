@@ -28,7 +28,7 @@ const staffInvitationSchema=new Schema({
   invitedBy:objectId,
   lastSentAt:Date,
   lastDeliveryKey:String,
-  status:{type:String,enum:['pending','activated','revoked','expired'],default:'pending',required:true},
+  status:{type:String,enum:['pending','activated','revoked'],default:'pending',required:true},
   expiresAt:{type:Date,required:true},
   activatedBy:{type:Schema.Types.ObjectId,default:null},
   activatedUserId:{type:Schema.Types.ObjectId,default:null},

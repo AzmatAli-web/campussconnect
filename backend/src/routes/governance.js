@@ -48,6 +48,96 @@ export function governanceRouter(deps) {
   const router=Router(),auth=campusUserMiddleware(deps),uni=university(deps);
   const admin=[...auth,requireAdmin];
 
+  async function revokeManager(assignment,actor,reason,session){
+      await User.updateOne({_id:assignment.userId,universityId:uni},{$inc:{managerRevision:1}},{session});
+      assignment.status='revoked';
+      await assignment.save({session});
+      const remaining=await SocietyManagerAssignment.countDocuments({
+        universityId:uni,userId:assignment.userId,status:'active'
+      }).session(session);
+      if(!remaining){
+        await User.updateOne({_id:assignment.userId,universityId:uni},{$pull:{activeRoles:'societyManager'}},{session});
+      }
+      await AuditLog.create([action(uni,actor,'society.manager.revoked','society',assignment.societyId,{
+        userId:String(assignment.userId),reason
+      })],{session});
+  }
+
+  router.get('/societies/:id',auth,asyncHandler(async(req,res)=>{
+    const society=await Society.findOne({_id:requireObjectId(req.params.id),universityId:uni,status:'active'}).lean();
+    if(!society)throw new HttpError(404,'SOCIETY_NOT_FOUND','Active society not found');
+    res.json({data:asSociety(society)});
+  }));
+
+  router.delete('/admin/societies/:id',admin,asyncHandler(async(req,res)=>{
+    const id=requireObjectId(req.params.id),reason=parseReason(req.body);
+    await transaction(async session=>{
+      const society=await Society.findOneAndUpdate({_id:id,universityId:uni,status:'active'},
+        {$set:{status:'archived'}},{session,new:true});
+      if(!society)throw new HttpError(404,'SOCIETY_NOT_FOUND','Active society not found');
+      const assignments=await SocietyManagerAssignment.find({universityId:uni,societyId:id,status:'active'}).session(session);
+      for(const assignment of assignments)await revokeManager(assignment,req.currentUser,reason,session);
+      await AuditLog.create([action(uni,req.currentUser,'society.archived','society',id,{reason,name:society.name})],{session});
+    });
+    res.json({data:{id,status:'archived'}});
+  }));
+
+  router.get('/admin/society-manager-assignments',admin,asyncHandler(async(req,res)=>{
+    const {page,limit,skip}=pagination(req.query);
+    const filter={universityId:uni,status:'active'};
+    const [rows,total]=await Promise.all([SocietyManagerAssignment.find(filter).sort({_id:-1}).skip(skip).limit(limit).lean(),SocietyManagerAssignment.countDocuments(filter)]);
+    const [people,groups]=await Promise.all([
+      User.find({universityId:uni,_id:{$in:rows.map(r=>r.userId)}}).select('fullName emailNormalized').lean(),
+      Society.find({universityId:uni,_id:{$in:rows.map(r=>r.societyId)}}).select('name').lean()
+    ]);
+    const names=new Map(people.map(u=>[String(u._id),u.fullName+' · '+u.emailNormalized]));
+    const societies=new Map(groups.map(s=>[String(s._id),s.name]));
+    res.json({data:rows.map(r=>({id:r._id,user:names.get(String(r.userId))||r.userId,society:societies.get(String(r.societyId))||r.societyId})),meta:{page,limit,total}});
+  }));
+
+  router.get('/admin/staff-invitations',admin,asyncHandler(async(req,res)=>{
+    const {page,limit,skip}=pagination(req.query),filter={universityId:uni};
+    const [rows,total]=await Promise.all([StaffInvitation.find(filter).sort({_id:-1}).skip(skip).limit(limit).lean(),StaffInvitation.countDocuments(filter)]);
+    res.json({data:rows.map(r=>({id:r._id,email:r.universityEmailNormalized,expiresAt:r.expiresAt,status:r.status==='pending'&&r.expiresAt<=new Date()?'expired':r.status})),meta:{page,limit,total}});
+  }));
+
+  router.post('/admin/staff-invitations/:id/renew',admin,asyncHandler(async(req,res)=>{
+    const id=requireObjectId(req.params.id),reason=parseReason(req.body);
+    await transaction(async session=>{
+      const invite=await StaffInvitation.findOneAndUpdate({_id:id,universityId:uni,status:'pending'},
+        {$set:{expiresAt:new Date(Date.now()+7*86400000)}},{session,new:true});
+      if(!invite)throw new HttpError(409,'INVITATION_CLOSED','Only an outstanding invitation can be renewed');
+      await AuditLog.create([action(uni,req.currentUser,'staff.invitation.renewed','staffInvitation',id,{reason})],{session});
+    });
+    res.json({data:{id,status:'pending'}});
+  }));
+
+  router.patch('/admin/users/:id/roles',admin,asyncHandler(async(req,res)=>{
+    const id=requireObjectId(req.params.id);
+    const {role,operation,reason}=req.body||{};
+    const explanation=parseReason({reason});
+    if(!(operation==='grant'&&role==='student')&&!(operation==='revoke'&&['student','faculty','staff'].includes(role))){
+      throw new HttpError(422,'ROLE_WORKFLOW_REQUIRED','Use the dedicated authorization workflow for this role');
+    }
+    await transaction(async session=>{
+      const target=await User.findOne({_id:id,universityId:uni}).session(session);
+      if(!target)throw new HttpError(404,'USER_NOT_FOUND','User not found');
+      if(target.activeRoles.includes('admin')||String(id)===String(req.currentUser._id))throw new HttpError(403,'ADMIN_PROTECTED','Admin accounts are protected');
+      if(operation==='grant'){
+        assertVerifiedActiveCampusUser(target);
+        await ensureFreshFirebaseUser(deps.firebaseAuth,target);
+      }
+      if(target.activeRoles.includes(role)===(operation==='grant'))throw new HttpError(409,'ROLE_UNCHANGED','Role already has the requested state');
+      const removed=role==='staff'?['staff','financeOfficer']:[role];
+      const before=[...target.activeRoles];
+      target.activeRoles=operation==='grant'?[...before,role]:before.filter(r=>!removed.includes(r));
+      if(operation==='revoke'&&role==='faculty')target.facultyVerificationStatus='unverified';
+      await target.save({session});
+      await AuditLog.create([action(uni,req.currentUser,'user.roles.updated','user',id,{reason:explanation,before,after:[...target.activeRoles]})],{session});
+    });
+    res.json({data:asUser(await User.findById(id).lean())});
+  }));
+
   router.get('/admin/users',admin,asyncHandler(async(req,res)=>{
     const {page,limit,skip}=pagination(req.query);
     const filter={universityId:uni};
@@ -121,10 +211,8 @@ export function governanceRouter(deps) {
   router.post('/admin/society-manager-assignments',admin,asyncHandler(async(req,res)=>{
     const {societyId,userId}=parseManagerAssignment(req.body);
     const assignment=await transaction(async session=>{
-      const [society,target]=await Promise.all([
-        Society.findOne({_id:societyId,universityId:uni,status:'active'}).session(session),
-        User.findOne({_id:userId,universityId:uni}).session(session)
-      ]);
+      const society=await Society.findOneAndUpdate({_id:societyId,universityId:uni,status:'active'},{$inc:{managerRevision:1}},{session,new:true});
+      const target=await User.findOne({_id:userId,universityId:uni}).session(session);
       if(!society) throw new HttpError(404,'SOCIETY_NOT_FOUND','Society not found');
       assertVerifiedActiveCampusUser(target);
       await ensureFreshFirebaseUser(deps.firebaseAuth,target);
@@ -139,7 +227,7 @@ export function governanceRouter(deps) {
           universityId:uni,societyId,userId,status:'active',approvedAt:new Date(),approvedBy:req.currentUser._id
         }],{session});
       }
-      const updated=await User.updateOne({_id:userId,universityId:uni,status:'active'},{$addToSet:{activeRoles:'societyManager'}},{session});
+      const updated=await User.updateOne({_id:userId,universityId:uni,status:'active'},{$inc:{managerRevision:1},$addToSet:{activeRoles:'societyManager'}},{session});
       if(updated.matchedCount!==1) throw new HttpError(409,'ACCOUNT_CHANGED','Manager account changed during assignment');
       await AuditLog.create([action(uni,req.currentUser,'society.manager.assigned','society',societyId,{userId:String(userId)})],{session});
       return result;
@@ -152,17 +240,7 @@ export function governanceRouter(deps) {
     await transaction(async session=>{
       const assignment=await SocietyManagerAssignment.findOne({_id:id,universityId:uni,status:'active'}).session(session);
       if(!assignment) throw new HttpError(404,'ASSIGNMENT_NOT_FOUND','Active assignment not found');
-      assignment.status='revoked';
-      await assignment.save({session});
-      const remaining=await SocietyManagerAssignment.countDocuments({
-        universityId:uni,userId:assignment.userId,status:'active'
-      }).session(session);
-      if(!remaining){
-        await User.updateOne({_id:assignment.userId,universityId:uni},{$pull:{activeRoles:'societyManager'}},{session});
-      }
-      await AuditLog.create([action(uni,req.currentUser,'society.manager.revoked','society',assignment.societyId,{
-        userId:String(assignment.userId),reason
-      })],{session});
+      await revokeManager(assignment,req.currentUser,reason,session);
     });
     return res.json({data:{status:'revoked'}});
   }));
@@ -278,7 +356,9 @@ export function governanceRouter(deps) {
       AuditLog.find({universityId:uni}).sort({occurredAt:-1,_id:-1}).skip(skip).limit(limit).lean(),
       AuditLog.countDocuments({universityId:uni})
     ]);
-    return res.json({data:items,meta:{page,limit,total}});
+    const actors=await User.find({universityId:uni,_id:{$in:items.map(row=>row.actorId)}}).select('fullName').lean();
+    const names=new Map(actors.map(actor=>[String(actor._id),actor.fullName]));
+    return res.json({data:items.map(row=>({...row,actorName:names.get(String(row.actorId))})),meta:{page,limit,total}});
   }));
 
   // Existing verified Society Managers may create additional societies.

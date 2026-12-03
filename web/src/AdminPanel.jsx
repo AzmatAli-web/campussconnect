@@ -1,4 +1,5 @@
 import {submissionFailure} from './submission-failure.js';
+import {RecordAction,RoleControls,InvitationList,Pager} from './AdminRecords.jsx';
 import KnowledgeSources from './KnowledgeSources.jsx';
 import React,{useState} from 'react';
 import {formatDate} from './dashboard-domain.js';
@@ -7,7 +8,7 @@ const Header=({kicker,title,desc})=><div className="wc-head"><div><span classNam
 const Empty=({text})=><p className="wc-empty">{text}</p>;
 const initialReview={method:'facultyEmail',evidenceReference:'',reviewNote:'',attested:false};
 
-export default function AdminPanel({data,call,act,busy,showRoster,openRoster,rosters}){
+export default function AdminPanel({data,setAdminPage,clearNotice,call,act,busy,showRoster,openRoster,rosters}){
  const [task,setTask]=useState(null);
  const [openedSources,setOpenedSources]=useState(false);
  const users=data.users||[],societies=data.societies||[],audits=data.audit||[],events=data.events||[];
@@ -55,7 +56,19 @@ export default function AdminPanel({data,call,act,busy,showRoster,openRoster,ros
     granting?'Finance Officer access approved and logged.':'Finance Officer access revoked and logged.');
   if(ok)setFinance({mode:finance.mode,userId:'',reason:'',evidenceReference:'',attested:false});
  }
+ const pageControls=name=><Pager meta={data[name+'Meta']} onPage={page=>setAdminPage(name,page)} busy={busy}/>;
+ const changeTask=label=>{clearNotice();setTask(label);if(label==='Assistant knowledge sources')setOpenedSources(true);};
+ const mutate=(path,method,body,message)=>act(()=>call(path,{method,body}),message);
  const tasks = {
+  'Archive society': <section className="wc-panel"><h2>Archive society</h2>
+   <p>Archives the society and revokes its active manager assignments. Historical records are retained.</p>
+   {societies.map(group=><div key={group.id}><strong>{group.name}</strong> · {group.slug}
+    <RecordAction label={'Archive '+group.name} busy={busy} submit={reason=>mutate('/admin/societies/'+group.id,'DELETE',{reason},'Society archived.')}/></div>)}
+   {pageControls('societies')}</section>,
+  'Current managers': <section className="wc-panel"><h2>Current society managers</h2>
+   {(data.managers||[]).map(row=><div key={row.id}><strong>{row.society}</strong><p>{row.user}</p>
+   <RecordAction label="Revoke assignment" busy={busy} submit={reason=>mutate('/admin/society-manager-assignments/'+row.id+'/revoke','POST',{reason},'Manager assignment revoked.')}/></div>)}
+   {!data.managers?.length&&<Empty text="No active assignments on this page."/>}{pageControls('managers')}</section>,
   'Assistant knowledge sources': <KnowledgeSources call={call}/>,
   'Private messaging reports': <section className="wc-panel"><h2>Private messaging reports</h2>
    <button disabled={busy} onClick={()=>act(loadReports,'Report queue refreshed.')}>Load open reports</button>
@@ -89,6 +102,8 @@ export default function AdminPanel({data,call,act,busy,showRoster,openRoster,ros
    </section>,
   'Staff invitations': <section className="wc-panel"><Header kicker="STAFF INVITATIONS" title="Create staff invitation" desc="Invitation records expire after seven days. Email delivery and activation are separate tasks."/>
     <form className="wc-form" onSubmit={invite}><label>Official campus email<input required type="email" value={staff} onChange={e=>setStaff(e.target.value)} placeholder="staff@cuiatd.edu.pk"/></label><button className="wc-primary" disabled={busy}>Create invitation record</button></form>
+    <InvitationList rows={data.invitations||[]} users={users} busy={busy} mutate={mutate}/>
+    {pageControls('invitations')}
    </section>,
   'Account moderation': <section className="wc-panel"><Header kicker="ACCOUNT MODERATION" title="Suspend or reactivate" desc="Admin accounts are protected. Pending users need role-specific approval."/>
     <form className="wc-form" onSubmit={status}><label>User<select value={moderation.userId} required onChange={e=>setModeration({...moderation,userId:e.target.value})}><option value="">Choose non-Admin user</option>{active.concat(users.filter(u=>u.status==='suspended'&&!u.activeRoles.includes('admin'))).map(u=><option key={u.id} value={u.id}>{u.fullName} · {u.status}</option>)}</select></label>
@@ -128,29 +143,32 @@ export default function AdminPanel({data,call,act,busy,showRoster,openRoster,ros
     </button>
    </form>
   </section>,
-  'Users and roles': <section className="wc-panel"><Header kicker="PRIVATE USERS" title="Users and roles" desc="Personally identifiable user records are not shown to Students."/>
-   {users.length?<div className="wc-tablewrap"><table><thead><tr><th>Name</th><th>University email</th><th>Status</th><th>Roles</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td>{u.fullName}</td><td>{u.email}</td><td>{u.status}</td><td>{(u.activeRoles||[]).join(', ')||'Pending'}</td></tr>)}</tbody></table></div>:<Empty text="No accounts found."/>}
-  </section>,
+  'Users and roles': <section className="wc-panel"><h2>Users and roles</h2>
+   {users.map(user=><article key={user.id}><strong>{user.fullName}</strong><p>{user.email} · {user.status} · {user.activeRoles.join(', ')||'No active roles'}</p>
+    <RoleControls user={user} mutate={mutate} busy={busy} changeTask={changeTask}/></article>)}</section>,
   'Event rosters': <section className="wc-panel"><Header kicker="RESTRICTED ROSTERS" title="Private event attendee review" desc="Only an Administrator or the event's current organizer can query registrations."/>
    {events.length?events.map(event=><div className="wc-compact" key={event.id}><span>▣</span><div><strong>{event.title}</strong><small>{event.confirmedCount}/{event.capacity} confirmed</small>{openRoster===event.id&&<div className="wc-roster"><strong>Private attendee list</strong>{!rosters[event.id]?<p>Loading…</p>:rosters[event.id].length===0?<p>No attendees yet.</p>:<ul>{rosters[event.id].map(person=><li key={person.id}><strong>{person.studentName||'Student'}</strong><small>{person.universityEmail} · {person.registrationNo||'No registration number'}</small></li>)}</ul>}</div>}</div><button className="wc-outline" onClick={()=>showRoster(event.id)}>{openRoster===event.id?'Hide':'View roster'}</button></div>):<Empty text="No published events available."/>}
   </section>,
-  'Audit trail': <section className="wc-panel"><Header kicker="AUDIT TRAIL" title="Recent privileged activity"/>{audits.length?audits.map(a=><div className="wc-compact" key={a._id||a.id}><span>◈</span><div><strong>{a.action}</strong><small>{formatDate(a.occurredAt)} · {a.targetType}</small></div></div>):<Empty text="No audit entries yet."/>}</section>
+  'Audit trail': <section className="wc-panel"><h2>Recent privileged activity</h2>
+   {audits.map(row=><article key={row._id}><strong>{row.action}</strong><p>{formatDate(row.occurredAt)}</p>
+    <div>Actor · {row.actorName||row.actorId} ({row.actorId})</div><div>Target · {row.targetType} · {row.targetId}</div>
+    <dl>{Object.entries(row.details||{}).map(([key,value])=><React.Fragment key={key}><dt>{key}</dt><dd style={{overflowWrap:'anywhere'}}>{typeof value==='string'?value:JSON.stringify(value)}</dd></React.Fragment>)}</dl></article>)}
+   {!audits.length&&<Empty text="No audit entries on this page."/>}{pageControls('audit')}</section>
  };
  return <div className="wc-stack">
   <div className="wc-admin-banner"><strong>Restricted Admin workspace</strong><small>Every operation is checked by the backend against an authenticated identity and an active Admin role.</small></div>
-  <div className="wc-metrics"><div className="wc-metric"><small>Campus users</small><strong>{users.length}</strong><em>First 100 records</em></div><div className="wc-metric"><small>Published events</small><strong>{events.length}</strong><em>Campus records</em></div><div className="wc-metric"><small>Societies</small><strong>{societies.length}</strong><em>Active groups</em></div><div className="wc-metric"><small>Audit entries</small><strong>{audits.length}</strong><em>Recent actions</em></div></div>
+  <div className="wc-metrics"><div className="wc-metric"><small>Campus users</small><strong>{data.usersMeta?.total??users.length}</strong><em>Campus accounts</em></div><div className="wc-metric"><small>Published events</small><strong>{data.eventsMeta?.total??events.length}</strong><em>Campus records</em></div><div className="wc-metric"><small>Societies</small><strong>{data.societiesMeta?.total??societies.length}</strong><em>Active groups</em></div><div className="wc-metric"><small>Audit entries</small><strong>{data.auditMeta?.total??audits.length}</strong><em>Recent actions</em></div></div>
   <section className="wc-panel" aria-label="Administration tasks">
    <h2>Administration tasks</h2>
    <div className="wc-planner-actions" style={{display:'flex',flexWrap:'wrap',gap:'0.5rem'}}>
     {Object.keys(tasks).map(label=><button key={label} type="button"
      className={task===label?'wc-primary':'wc-outline'} aria-pressed={task===label}
-     onClick={()=>{
-      if(label==='Assistant knowledge sources')setOpenedSources(true);
-      setTask(label);
-     }}>{label}</button>)}
+     onClick={()=>changeTask(label)}>{label}</button>)}
    </div>
   </section>
-  {openedSources&&<div hidden={task!=='Assistant knowledge sources'}>{tasks['Assistant knowledge sources']}</div>}
+  {['Users and roles','Faculty verification','Assign a society manager','Finance officer access','Staff invitations','Account moderation'].includes(task)&&pageControls('users')}
+  {task==='Assign a society manager'&&pageControls('societies')}
+  {openedSources&&<div hidden={task!=='Assistant knowledge sources'} style={task==='Assistant knowledge sources'?undefined:{display:'none'}}>{tasks['Assistant knowledge sources']}</div>}
   {task!=='Assistant knowledge sources'&&<React.Fragment key={task}>{tasks[task]}</React.Fragment>}
  </div>;
 }

@@ -37,3 +37,11 @@ staffInvitationSchema.index({universityId:1,status:1,expiresAt:1});
 export const AdminBootstrap=mongoose.models.AdminBootstrap??mongoose.model('AdminBootstrap',bootstrapSchema);
 export const AuditLog=mongoose.models.AuditLog??mongoose.model('AuditLog',auditSchema);
 export const StaffInvitation=mongoose.models.StaffInvitation??mongoose.model('StaffInvitation',staffInvitationSchema);
+
+const adminAuthorizationSchema=new Schema({
+ universityId:objectId,userId:objectId,firebaseUid:{type:String,required:true},
+ email:{type:String,required:true},reference:{type:String,required:true},
+ authorizedAt:{type:Date,default:Date.now}
+},{collection:'admin_authorizations'});
+adminAuthorizationSchema.index({universityId:1,userId:1},{unique:true});
+export const AdminAuthorization=mongoose.models.AdminAuthorization??mongoose.model('AdminAuthorization',adminAuthorizationSchema);

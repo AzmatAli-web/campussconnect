@@ -23,7 +23,7 @@ export function createApp({config,firebaseAuth,scanPdf}) {
  const app=express();
  app.disable('x-powered-by');
  app.use(helmet());
- app.use(cors({origin:config.corsOrigin,methods:['GET','POST','PATCH','OPTIONS']}));
+ app.use(cors({origin:config.corsOrigin,methods:['GET','POST','PATCH','DELETE','OPTIONS']}));
  app.use(express.json({limit:'32kb',strict:true}));
  // In-memory integration suites issue hundreds of requests against one app instance.
  // Disable throttling only for NODE_ENV=test; development/production remain rate-limited.

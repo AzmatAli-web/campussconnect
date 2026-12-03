@@ -21,5 +21,7 @@ export function parseEnvironment(source = process.env) {
   const email=(source.PILOT_ACCOUNT_EMAIL??'').trim().toLowerCase();
   if (Boolean(uid)!==Boolean(email) || uid.length>128 || (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) throw new Error('Configure both PILOT_ACCOUNT_UID and PILOT_ACCOUNT_EMAIL for one Firebase account');
   const pilotAccount=uid?Object.freeze({uid,email}):null;
-  return Object.freeze({pilotAccount,railwayEdgeOnly:source.RAILWAY_EDGE_ONLY==='true',assistantModel:(source.CAMPUS_ASSISTANT_MODEL??'').trim(),port,nodeEnv,corsOrigin,mongoUri,firebaseProjectId,universityId,domains:Object.freeze(domains)});
+  const adminDomains=(source.ADMIN_EMAIL_DOMAINS??'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  if(!adminDomains.every(d=>domains.includes(d)&&d!=='gmail.com'&&d!=='googlemail.com'))throw new Error('ADMIN_EMAIL_DOMAINS must contain approved institutional domains');
+  return Object.freeze({adminDomains,pilotAccount,railwayEdgeOnly:source.RAILWAY_EDGE_ONLY==='true',assistantModel:(source.CAMPUS_ASSISTANT_MODEL??'').trim(),port,nodeEnv,corsOrigin,mongoUri,firebaseProjectId,universityId,domains:Object.freeze(domains)});
 }

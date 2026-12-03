@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 const {Schema}=mongoose;
 const roles=['student','faculty','societyManager','staff','financeOfficer','admin'];
 const schema=new Schema({
+ managerRevision:{type:Number,default:0,select:false},
  universityId:{type:Schema.Types.ObjectId,required:true,immutable:true,ref:'University'},
  firebaseUid:{type:String,required:true,immutable:true,trim:true},
  emailNormalized:{type:String,required:true,immutable:true,lowercase:true,trim:true},

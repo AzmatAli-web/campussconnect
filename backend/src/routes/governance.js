@@ -98,7 +98,7 @@ export function governanceRouter(deps) {
   router.get('/admin/staff-invitations',admin,asyncHandler(async(req,res)=>{
     const {page,limit,skip}=pagination(req.query),filter={universityId:uni};
     const [rows,total]=await Promise.all([StaffInvitation.find(filter).sort({_id:-1}).skip(skip).limit(limit).lean(),StaffInvitation.countDocuments(filter)]);
-    res.json({data:rows.map(r=>({id:r._id,email:r.universityEmailNormalized,lastSentAt:r.lastSentAt,canSend:!!(deps.config.inviteMailKey&&deps.config.inviteMailFrom),expiresAt:r.expiresAt,status:r.status==='pending'&&r.expiresAt<=new Date()?'expired':r.status})),meta:{page,limit,total}});
+    res.json({data:rows.map(r=>({id:r._id,email:r.universityEmailNormalized,lastSentAt:r.lastSentAt,outstanding:r.status==='pending',canSend:!!(deps.config.inviteMailKey&&deps.config.inviteMailFrom),expiresAt:r.expiresAt,status:r.status==='pending'&&r.expiresAt<=new Date()?'expired':r.status})),meta:{page,limit,total}});
   }));
 
   router.post('/admin/staff-invitations/:id/send',admin,asyncHandler(async(req,res)=>{
@@ -274,6 +274,7 @@ export function governanceRouter(deps) {
   router.post('/admin/staff-invitations',admin,asyncHandler(async(req,res)=>{
     const input=parseStaffInvitation(req.body,deps.config.domains);
     const invite=await transaction(async session=>{
+      await StaffInvitation.updateMany({universityId:uni,universityEmailNormalized:input.universityEmailNormalized,status:'pending',expiresAt:{$lte:new Date()}},{$set:{status:'expired'}},{session});
       const [created]=await StaffInvitation.create([{
         universityId:uni,...input,invitedBy:req.currentUser._id,
         expiresAt:new Date(Date.now()+7*24*3600*1000),status:'pending'

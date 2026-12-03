@@ -12,7 +12,8 @@ const bootstrapSchema=new Schema({
 
 const auditSchema=new Schema({
   universityId:objectId,
-  actorId:objectId,
+  actorId:{type:Schema.Types.ObjectId,required:function(){return !this.operator;}},
+  operator:{type:String,maxlength:200},
   action:{type:String,required:true,maxlength:100},
   targetType:{type:String,required:true,maxlength:60},
   targetId:objectId,
@@ -27,7 +28,7 @@ const staffInvitationSchema=new Schema({
   invitedBy:objectId,
   lastSentAt:Date,
   lastDeliveryKey:String,
-  status:{type:String,enum:['pending','activated','revoked'],default:'pending',required:true},
+  status:{type:String,enum:['pending','activated','revoked','expired'],default:'pending',required:true},
   expiresAt:{type:Date,required:true},
   activatedBy:{type:Schema.Types.ObjectId,default:null},
   activatedUserId:{type:Schema.Types.ObjectId,default:null},

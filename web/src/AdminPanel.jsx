@@ -153,7 +153,7 @@ export default function AdminPanel({data,setAdminPage,clearNotice,call,act,busy,
   </section>,
   'Audit trail': <section className="wc-panel"><h2>Recent privileged activity</h2>
    {audits.map(row=><article key={row._id}><strong>{row.action}</strong><p>{formatDate(row.occurredAt)}</p>
-    <div>Actor · {row.actorName||row.actorId} ({row.actorId})</div><div>Target · {row.targetType} · {row.targetId}</div>
+    <div>Actor · {row.operator||row.actorName||row.actorId}{row.actorName&&' ('+row.actorId+')'}</div><div>Target · {row.targetType} · {row.targetId}</div>
     <dl>{Object.entries(row.details||{}).map(([key,value])=><React.Fragment key={key}><dt>{key}</dt><dd style={{overflowWrap:'anywhere'}}>{typeof value==='string'?value:JSON.stringify(value)}</dd></React.Fragment>)}</dl></article>)}
    {!audits.length&&<Empty text="No audit entries on this page."/>}{pageControls('audit')}</section>
  };

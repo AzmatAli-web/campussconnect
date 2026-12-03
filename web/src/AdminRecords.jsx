@@ -47,7 +47,7 @@ export function InvitationList({rows,users,busy,mutate}){
  }
  return <><h3>Invitation history</h3>{rows.length===0&&<p>No invitations on this page.</p>}
   {rows.map(invite=>{
-   const pending=invite.status==='pending',outstanding=pending||invite.status==='expired';
+   const pending=invite.status==='pending',outstanding=invite.outstanding;
    const account=users.find(u=>u.email===invite.email&&u.status==='active');
    const path='/admin/staff-invitations/'+invite.id;
    return <article key={invite.id}><strong>{invite.email}</strong><p>{invite.status} · Expires {new Date(invite.expiresAt).toLocaleString()}</p>

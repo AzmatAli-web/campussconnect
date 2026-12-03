@@ -10,7 +10,8 @@ import {emailMatchesDomains,normalizeEmail} from '../src/services/identity.js';
 
 async function authorize(){
  const config=parseEnvironment();
- const [uid,reference]=process.argv.slice(2);
+ const [uid,reference,operator]=process.argv.slice(2);
+ if(!operator||!emailMatchesDomains(normalizeEmail(operator),config.adminDomains)||operator.length>200)throw Error('Supply the authorizing campus operator email as the third argument.');
  if(!uid||!reference||reference.trim().length<8||reference.length>200)throw Error('Supply Firebase UID and approval reference (8–200 characters).');
  const account=await configureFirebase(config).getUser(uid);
  const email=normalizeEmail(account.email);
@@ -24,7 +25,7 @@ async function authorize(){
   const key={universityId:user.universityId,userId:user._id};
   await AdminAuthorization.updateOne(key,{$set:{firebaseUid:uid,email,reference:reference.trim(),authorizedAt:new Date()}},{upsert:true,session});
   await User.updateOne({_id:user._id},{$addToSet:{activeRoles:'admin'}},{session});
-  await AuditLog.create([{universityId:user.universityId,actorId:user._id,action:'admin.authorized',targetType:'user',targetId:user._id,
+  await AuditLog.create([{universityId:user.universityId,operator:normalizeEmail(operator),action:'admin.authorized',targetType:'user',targetId:user._id,
    details:{method:'operator-cli',reference:reference.trim()}}],{session});
  });
  console.log('Campus administrator authorization recorded.');

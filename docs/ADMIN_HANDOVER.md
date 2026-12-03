@@ -5,7 +5,7 @@ Deploy the tested frontend first. Enable Firebase Authentication with Identity P
 Before the backend rollout, set `ADMIN_EMAIL_DOMAINS` on Railway to the university-managed domain. It must also appear in `UNIVERSITY_EMAIL_DOMAINS`. From a trusted operator session with the new backend code and the production configuration, run the following from `backend/`. Supply the verified Firebase UID and the campus approval reference.
 
 ```sh
-node scripts/authorize-campus-admin.js "<verified-campus-uid>" "<institutional-approval-reference>"
+node scripts/authorize-campus-admin.js "<verified-campus-uid>" "<institutional-approval-reference>" "<authorizing-operator-campus-email>"
 ```
 
 The command records the UID, email, campus and approval reference, and grants admin to the existing active profile. Deploy the backend, then have the replacement sign out and sign back in with the authenticator. Verify Administration opens and the authorization audit entry appears. Production admin API access requires all three conditions: the admin role, its matching authorization record and a verified institutional sign-in with TOTP. A role left behind by the one-time bootstrap is insufficient. Coordinate the handover before deploying to avoid an interval without administrator access.

@@ -7,7 +7,7 @@ function Head({tag,title,detail,right}){return <div className="wc-head"><div><sp
 function Empty({title,detail}){return <div className="wc-empty"><span>◇</span><h3>{title}</h3><p>{detail}</p></div>;}
 function Metric({icon,label,value,detail}){return <div className="wc-metric"><span>{icon}</span><small>{label}</small><strong>{value}</strong><em>{detail}</em></div>;}
 function Tag({children,kind='neutral'}){return <span className={'wc-tag '+kind}>{children}</span>;}
-function EventCard({event,registrations=[],profile,busy,register,showRoster,openRoster,rosters,privateView=false}){
+function EventCard({event,registrations=[],profile,busy,register,retrying,showRoster,openRoster,rosters,privateView=false}){
  const own=myRegistration(event.id,registrations),full=eventFull(event);
  const open=event.registrationOpen===true&&!full&&event.status==='published';
  return <article className="wc-event"><div className="wc-event-band"><span>◷ {formatDate(event.startsAt)}</span><Tag kind={own?'good':full?'warn':open?'good':'neutral'}>{own?'Registered':full?'Full':open?'Open':'Unavailable'}</Tag></div>
@@ -15,7 +15,7 @@ function EventCard({event,registrations=[],profile,busy,register,showRoster,open
    <div className="wc-seats"><span>{event.confirmedCount}/{event.capacity} confirmed</span><span>{Math.max(0,event.capacity-event.confirmedCount)} seats left</span></div>
    <div className="wc-capacity"><div style={{width:Math.min(100,event.capacity?(event.confirmedCount/event.capacity)*100:0)+'%'}}/></div>
    <div className="wc-event-actions">
-    {hasRole(profile,'student')&&!privateView&&<button disabled={busy||own||!open} className="wc-primary" onClick={()=>register(event)}>{own?'✓ Confirmed':!open?'Registration unavailable':'Register'}</button>}
+    {hasRole(profile,'student')&&!privateView&&<button disabled={busy||own||(!open&&!retrying)} className="wc-primary" onClick={()=>register(event)}>{own?'✓ Confirmed':retrying?'Retry registration':!open?'Registration unavailable':'Register'}</button>}
     {!privateView&&canExportEvent(event)&&<button type="button" className="wc-outline" onClick={()=>downloadEventCalendar(event)}>Add to calendar</button>}
     {privateView&&<button className="wc-outline" onClick={()=>showRoster(event.id)}>{openRoster===event.id?'Hide private roster':'View private attendees'}</button>}
    </div>
@@ -36,7 +36,7 @@ export function Overview({data,profile,choose}){
  </div></>;
 }
 const pageSize=12;
-export function Events({data,profile,user,busy,register,revision}){
+export function Events({data,profile,user,busy,register,registrationRetry,revision}){
  const [input,setInput]=useState('');
  const [search,setSearch]=useState('');
  const [when,setWhen]=useState('upcoming');
@@ -77,7 +77,7 @@ export function Events({data,profile,user,busy,register,revision}){
   {!current?<p role="status">Loading events…</p>:current.error?
    <p role="alert">Could not load events. <button type="button" className="wc-outline" onClick={reload}>Retry</button></p>:
    <>
-    {current.events.length?<div className="wc-event-grid">{current.events.map(event=><EventCard key={event.id} event={event} registrations={regs} profile={profile} busy={busy} register={register}/>)}</div>:
+    {current.events.length?<div className="wc-event-grid">{current.events.map(event=><EventCard key={event.id} event={event} registrations={regs} profile={profile} busy={busy} register={register} retrying={registrationRetry?.[event.id]}/>)}</div>:
      <Empty title="No matching events" detail="Try another search or change the event timing filter."/>}
     <nav className="wc-event-pagination" aria-label="Event pages">
      <button type="button" className="wc-outline" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button>

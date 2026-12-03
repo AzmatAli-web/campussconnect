@@ -1,3 +1,4 @@
+import {submissionFailure} from './submission-failure.js';
 import KnowledgeSources from './KnowledgeSources.jsx';
 import React,{useState} from 'react';
 import {formatDate} from './dashboard-domain.js';
@@ -13,6 +14,7 @@ export default function AdminPanel({data,call,act,busy,showRoster,openRoster,ros
  const [reports,setReports]=useState(null);
  const loadReports=async()=>setReports(await call('/admin/conversation-reports'));
  const [target,setTarget]=useState('');
+ const [reviewRetry,setReviewRetry]=useState(false);
  const [review,setReview]=useState(initialReview);
  const [society,setSociety]=useState({name:'',slug:'',description:''});
  const [assignment,setAssignment]=useState({societyId:'',userId:''});
@@ -25,7 +27,18 @@ export default function AdminPanel({data,call,act,busy,showRoster,openRoster,ros
   u.activeRoles.includes('staff')&&!u.activeRoles.includes('admin')&&
   (finance.mode==='grant'?!u.activeRoles.includes('financeOfficer'):
     u.activeRoles.includes('financeOfficer')));
- async function approve(e){e.preventDefault();const ok=await act(()=>call('/admin/users/'+target+'/verify-faculty',{method:'POST',body:review}),'Faculty approved after independent evidence review.');if(ok){setTarget('');setReview(initialReview);}}
+ async function approve(e){
+  e.preventDefault();
+  const resetReview=()=>{setTarget('');setReview(initialReview);setReviewRetry(false);};
+  const ok=await act(()=>call('/admin/users/'+target+'/verify-faculty',{method:'POST',body:review}),
+   'Faculty approved after independent evidence review.',err=>{
+    const failure=submissionFailure('faculty',err);
+    if(failure.refresh)resetReview();
+    else setReviewRetry(Boolean(failure.retry));
+    return failure;
+   });
+  if(ok)resetReview();
+ }
  async function addSociety(e){e.preventDefault();const ok=await act(()=>call('/admin/societies',{method:'POST',body:society}),'Campus society created.');if(ok)setSociety({name:'',slug:'',description:''});}
  async function assign(e){e.preventDefault();await act(()=>call('/admin/society-manager-assignments',{method:'POST',body:assignment}),'Society Manager assigned.');}
  async function invite(e){e.preventDefault();const ok=await act(()=>call('/admin/staff-invitations',{method:'POST',body:{universityEmail:staff.trim()}}),'Staff invitation record created. This does not send email or automatically activate Staff access.');if(ok)setStaff('');}
@@ -56,12 +69,12 @@ export default function AdminPanel({data,call,act,busy,showRoster,openRoster,ros
    </article>)}</section>,
   'Faculty verification': <section className="wc-panel"><Header kicker="FACULTY VERIFICATION" title="Approve faculty" desc="Review official faculty evidence independently before approving."/>
     <form className="wc-form" onSubmit={approve}>
-     <label>Pending applicant<select value={target} required onChange={e=>setTarget(e.target.value)}><option value="">Choose a faculty applicant</option>{pending.map(u=><option key={u.id} value={u.id}>{u.fullName} · {u.email}</option>)}</select></label>
+     <label>Pending applicant<select value={target} required disabled={busy} onChange={e=>{setTarget(e.target.value);setReview(initialReview);setReviewRetry(false);}}><option value="">Choose a faculty applicant</option>{pending.map(u=><option key={u.id} value={u.id}>{u.fullName} · {u.email}</option>)}</select></label>
      <label>Evidence method<select value={review.method} onChange={e=>setReview({...review,method:e.target.value})}><option value="facultyEmail">Verified faculty roster / email</option><option value="document">Document independently reviewed</option></select></label>
      <label>Evidence reference<input required minLength="6" maxLength="300" value={review.evidenceReference} onChange={e=>setReview({...review,evidenceReference:e.target.value})}/></label>
      <label>Review note<textarea required minLength="10" rows="3" value={review.reviewNote} onChange={e=>setReview({...review,reviewNote:e.target.value})} placeholder="Describe how the evidence was verified"/></label>
      <label className="wc-checkbox"><input type="checkbox" checked={review.attested} onChange={e=>setReview({...review,attested:e.target.checked})}/>I independently verified the faculty identity.</label>
-     <button className="wc-primary" disabled={busy||!target||!review.attested}>Approve Faculty</button>
+     <button className="wc-primary" disabled={busy||!target||!review.attested}>{reviewRetry?'Retry verification':'Approve Faculty'}</button>
     </form>
    </section>,
   'Create a society': <section className="wc-panel"><Header kicker="SOCIETY ACCESS" title="Create society"/>

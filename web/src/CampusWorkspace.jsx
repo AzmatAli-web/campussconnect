@@ -1,3 +1,4 @@
+import {submissionFailure} from './submission-failure.js';
 import React,{Suspense,lazy,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {callApi} from './api.js';
 import {timetablePreferenceKey} from './timetable-preference.js';
@@ -53,6 +54,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(null),[revision,setRevision]=useState(0),[menu,setMenu]=useState(false);
  const [rosters,setRosters]=useState({}),[openRoster,setOpenRoster]=useState(null);
  const idempotencyKeys=useRef(new Map());
+ const [registrationRetry,setRegistrationRetry]=useState({});
  const menuButton=useRef(null),sidebar=useRef(null),pageHeading=useRef(null),focusHeading=useRef(false);
  const activeTab=nav.some(item=>item.id===tab)?tab:'overview';
  const call=useCallback((path,opts)=>callApi(path,user,opts),[user]);
@@ -77,7 +79,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
   })();
   return ()=>{current=false;};
  },[activeTab,profile,user,revision]);
- async function act(action,success){
+ async function act(action,success,onFailure){
   if(busy)return false;
   setBusy(true);setNotice(null);
   try{
@@ -85,7 +87,12 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
    setNotice({kind:'success',text:success});
    setRevision(n=>n+1);
    return true;
-  }catch(err){setNotice({kind:'error',text:err?.message||'Request failed.'});return false;}
+  }catch(err){
+   const failure=onFailure?.(err);
+   setNotice({kind:'error',text:failure?.text||err?.message||'Request failed.'});
+   if(failure?.refresh)setRevision(n=>n+1);
+   return false;
+  }
   finally{setBusy(false);}
  }
  async function register(event){
@@ -94,9 +101,16 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
   const done=await act(()=>call('/events/'+event.id+'/registrations',{
    method:'POST',headers:{'Idempotency-Key':key},
    body:{universityEmail:profile.emailNormalized,...(profile.registrationNo?{registrationNo:profile.registrationNo}:{})}
-  }),'Registration confirmed. Your personal attendance is private.');
+  }), 'Registration confirmed. Your personal attendance is private.', err=>{
+   const failure=submissionFailure('registration',err);
+   setRegistrationRetry(previous=>({...previous,[event.id]:Boolean(failure.retry)}));
+   return failure;
+  });
   // Network errors leave the original idempotency key in place for retry.
-  if(done)idempotencyKeys.current.delete(event.id);
+  if(done){
+   idempotencyKeys.current.delete(event.id);
+   setRegistrationRetry(previous=>({...previous,[event.id]:false}));
+  }
  }
  async function showRoster(eventId){
   if(openRoster===eventId){setOpenRoster(null);return;}
@@ -122,7 +136,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
  const timetableKey=timetablePreferenceKey(profile);
  const notesKey=savedNotesKey(profile);
  const assignmentKey=plannerKey(profile);
- const props={data,profile,user,busy,call,act,register,showRoster,openRoster,rosters,choose};
+ const props={data,profile,user,busy,call,act,register,registrationRetry,showRoster,openRoster,rosters,choose};
  const page={
   assistant:<CampusAssistant key={profile._id} call={call}/>,
   messages:<MessagesPage key={profile._id} user={user} call={call}/>,
@@ -170,7 +184,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
    <main className="wc-content">
     <div className="wc-hero"><div><span>CAMPUSCONNECT / AUTHENTICATED WORKSPACE</span><h1 ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1><p>{activeTab==='assignments'?'Keep track of your own deadlines and completed work.':'Information from your campus backend, protected by your verified Firebase session.'}</p></div><div className="wc-hero-mark" aria-hidden="true">✧</div></div>
     {notice&&<div role="status" className={'wc-notice '+notice.kind}><strong>{notice.kind==='success'?'✓':'!'}</strong><p>{notice.text}</p><button aria-label="Dismiss message" onClick={()=>setNotice(null)}>×</button></div>}
-    {loading&&!['events','registrations','announcements','societies','assignments'].includes(activeTab)?<div className="wc-loading"><div/><div/><div/></div>:
+    {loading&&!(activeTab==='admin'&&data.users)&&!['events','registrations','announcements','societies','assignments'].includes(activeTab)?<div className="wc-loading"><div/><div/><div/></div>:
      <Suspense fallback={<div role="status" className="wc-loading"><div/><div/><div/></div>}>
       {page}
      </Suspense>}

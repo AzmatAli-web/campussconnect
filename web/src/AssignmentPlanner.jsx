@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {MAX_ASSIGNMENTS,assignmentFields,assignmentStatus,assignmentSummary,sortAssignments,countdownLabel,formatDeadline,
- readAssignments,todayAtCampus,writeAssignments} from './assignment-planner.js';
+ readAssignments,nextCampusDate,todayAtCampus,writeAssignments} from './assignment-planner.js';
 import './assignment-planner.css';
 import {downloadAssignmentCalendar} from './assignment-calendar.js';
 
@@ -41,7 +41,7 @@ export default function AssignmentPlanner({storageKey}) {
   event.preventDefault();
   setMessage('');
   try {
-   const fields = assignmentFields(form);
+   const fields = assignmentFields(form,todayAtCampus());
    const current = readAssignments(storageKey);
    if(edit&&!current.some(row=>row.id===edit)) throw new Error('This assignment was removed in another tab. Cancel editing and try again.');
    if(!edit&&current.length>=MAX_ASSIGNMENTS) throw new Error('Remove an entry before adding another. The planner holds up to 60 assignments.');
@@ -67,7 +67,7 @@ export default function AssignmentPlanner({storageKey}) {
     <div className="wc-form-pair">
      <label>Course (optional)<input maxLength={40} value={form.course}
       onChange={event=>setForm({...form,course:event.target.value})}/></label>
-     <label>Due date (PKT)<input type="date" required min="2000-01-01" max="2099-12-31" value={form.due}
+     <label>Due date (PKT)<input type="date" required min={nextCampusDate(today)} max="2099-12-31" value={form.due}
       onChange={event=>setForm({...form,due:event.target.value})}/></label>
     </div>
     <label>Priority<select value={form.priority} onChange={event=>setForm({...form,priority:event.target.value})}>

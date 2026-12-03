@@ -33,6 +33,7 @@ test('campus administrator lifecycle and authorization',async t=>{
  assert.ok(!(await User.findById(student.id)).activeRoles.includes('societyManager'));
  const invite=(await api('post','/admin/staff-invitations').send({universityEmail:student.email}).expect(201)).body.data;
  const path='/admin/staff-invitations/'+invite.id;
+ await api('post',path+'/send').send({deliveryKey:'ec0726ec-0fb2-46f2-b16c-1cb1783dbfac'}).expect(503);
  await api('post',path+'/renew').send({reason}).expect(200);
  await api('post',path+'/revoke').send({reason}).expect(200);
  assert.equal((await api('get','/admin/staff-invitations').expect(200)).body.data[0].status,'revoked');

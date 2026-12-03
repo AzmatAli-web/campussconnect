@@ -25,6 +25,8 @@ const staffInvitationSchema=new Schema({
   universityId:objectId,
   universityEmailNormalized:{type:String,required:true,lowercase:true,trim:true},
   invitedBy:objectId,
+  lastSentAt:Date,
+  lastDeliveryKey:String,
   status:{type:String,enum:['pending','activated','revoked'],default:'pending',required:true},
   expiresAt:{type:Date,required:true},
   activatedBy:{type:Schema.Types.ObjectId,default:null},

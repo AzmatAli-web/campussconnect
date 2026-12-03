@@ -98,7 +98,33 @@ export function governanceRouter(deps) {
   router.get('/admin/staff-invitations',admin,asyncHandler(async(req,res)=>{
     const {page,limit,skip}=pagination(req.query),filter={universityId:uni};
     const [rows,total]=await Promise.all([StaffInvitation.find(filter).sort({_id:-1}).skip(skip).limit(limit).lean(),StaffInvitation.countDocuments(filter)]);
-    res.json({data:rows.map(r=>({id:r._id,email:r.universityEmailNormalized,expiresAt:r.expiresAt,status:r.status==='pending'&&r.expiresAt<=new Date()?'expired':r.status})),meta:{page,limit,total}});
+    res.json({data:rows.map(r=>({id:r._id,email:r.universityEmailNormalized,lastSentAt:r.lastSentAt,canSend:!!(deps.config.inviteMailKey&&deps.config.inviteMailFrom),expiresAt:r.expiresAt,status:r.status==='pending'&&r.expiresAt<=new Date()?'expired':r.status})),meta:{page,limit,total}});
+  }));
+
+  router.post('/admin/staff-invitations/:id/send',admin,asyncHandler(async(req,res)=>{
+    const id=requireObjectId(req.params.id),key=req.body?.deliveryKey;
+    if(typeof key!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(key))throw new HttpError(422,'DELIVERY_KEY_REQUIRED','Valid delivery key required');
+    const {inviteMailKey,inviteMailFrom,corsOrigin}=deps.config;
+    if(!inviteMailKey||!inviteMailFrom)throw new HttpError(503,'MAIL_NOT_CONFIGURED','Campus invitation email delivery is not configured');
+    const filter={_id:id,universityId:uni,status:'pending',expiresAt:{$gt:new Date()}};
+    const invite=await StaffInvitation.findOne(filter).lean();
+    if(!invite)throw new HttpError(409,'INVITATION_CLOSED','Only an unexpired pending invitation may be sent');
+    if(invite.lastDeliveryKey!==key){
+      let response;
+      try{
+        response=await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(10000),
+          headers:{authorization:'Bearer '+inviteMailKey,'content-type':'application/json','Idempotency-Key':'staff/'+id+'/'+key},
+          body:JSON.stringify({from:inviteMailFrom,to:[invite.universityEmailNormalized],subject:'CampusConnect staff invitation',
+            text:'Your campus has invited you to CampusConnect. Sign in with your verified university email at '+corsOrigin+' and contact your administrator to activate staff access.'})});
+      }catch{throw new HttpError(503,'MAIL_UNAVAILABLE','Email service unavailable. Retry the send.');}
+      if(!response.ok)throw new HttpError(503,'MAIL_UNAVAILABLE','Email service declined the request. Check sender configuration and retry.');
+      await transaction(async session=>{
+        const recorded=await StaffInvitation.updateOne({_id:id,universityId:uni,lastDeliveryKey:{$ne:key}},
+          {$set:{lastDeliveryKey:key,lastSentAt:new Date()}},{session});
+        if(recorded.modifiedCount)await AuditLog.create([action(uni,req.currentUser,'staff.invitation.sent','staffInvitation',id)],{session});
+      });
+    }
+    res.json({data:{id,accepted:true}});
   }));
 
   router.post('/admin/staff-invitations/:id/renew',admin,asyncHandler(async(req,res)=>{
@@ -269,6 +295,7 @@ export function governanceRouter(deps) {
       if(!invite) throw new HttpError(404,'INVITATION_NOT_FOUND','Invitation missing, expired or revoked');
       const user=await User.findOne({_id:userId,universityId:uni}).session(session);
       assertVerifiedActiveCampusUser(user);
+      if(user.activeRoles.includes('admin'))throw new HttpError(403,'ADMIN_PROTECTED','Admin accounts are protected');
       if(user.emailNormalized!==invite.universityEmailNormalized) throw new HttpError(403,'EMAIL_MISMATCH','Invitation email must match user');
       await ensureFreshFirebaseUser(deps.firebaseAuth,user);
       const result=await User.updateOne({_id:user._id,universityId:uni,status:'active'},{$addToSet:{activeRoles:'staff'}},{session});

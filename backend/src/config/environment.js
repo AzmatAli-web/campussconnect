@@ -23,5 +23,5 @@ export function parseEnvironment(source = process.env) {
   const pilotAccount=uid?Object.freeze({uid,email}):null;
   const adminDomains=(source.ADMIN_EMAIL_DOMAINS??'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
   if(!adminDomains.every(d=>domains.includes(d)&&d!=='gmail.com'&&d!=='googlemail.com'))throw new Error('ADMIN_EMAIL_DOMAINS must contain approved institutional domains');
-  return Object.freeze({adminDomains,pilotAccount,railwayEdgeOnly:source.RAILWAY_EDGE_ONLY==='true',assistantModel:(source.CAMPUS_ASSISTANT_MODEL??'').trim(),port,nodeEnv,corsOrigin,mongoUri,firebaseProjectId,universityId,domains:Object.freeze(domains)});
+  return Object.freeze({inviteMailKey:source.RESEND_API_KEY,inviteMailFrom:source.STAFF_INVITATION_FROM,adminDomains,pilotAccount,railwayEdgeOnly:source.RAILWAY_EDGE_ONLY==='true',assistantModel:(source.CAMPUS_ASSISTANT_MODEL??'').trim(),port,nodeEnv,corsOrigin,mongoUri,firebaseProjectId,universityId,domains:Object.freeze(domains)});
 }

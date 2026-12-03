@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useRef,useState} from 'react';
 
 export function Pager({meta,onPage,busy}){
  if(!meta||meta.total<=meta.limit&&meta.page===1)return null;
@@ -39,13 +39,21 @@ export function RoleControls({user,mutate,busy,changeTask}){
 }
 
 export function InvitationList({rows,users,busy,mutate}){
+ const deliveryKeys=useRef(new Map());
+ async function send(invite,path){
+  const keys=deliveryKeys.current;
+  if(!keys.has(invite.id))keys.set(invite.id,crypto.randomUUID());
+  if(await mutate(path+'/send','POST',{deliveryKey:keys.get(invite.id)},'Email provider accepted the invitation.'))keys.delete(invite.id);
+ }
  return <><h3>Invitation history</h3>{rows.length===0&&<p>No invitations on this page.</p>}
   {rows.map(invite=>{
    const pending=invite.status==='pending',outstanding=pending||invite.status==='expired';
    const account=users.find(u=>u.email===invite.email&&u.status==='active');
    const path='/admin/staff-invitations/'+invite.id;
    return <article key={invite.id}><strong>{invite.email}</strong><p>{invite.status} · Expires {new Date(invite.expiresAt).toLocaleString()}</p>
-    {pending&&<a href={'mailto:'+encodeURIComponent(invite.email)+'?subject=CampusConnect%20staff%20invitation&body=Please%20sign%20in%20to%20CampusConnect%20with%20your%20verified%20campus%20email%20and%20contact%20your%20campus%20administrator%20for%20activation.'}>Send invitation via email app</a>}
+    {invite.lastSentAt&&<p>Last sent {new Date(invite.lastSentAt).toLocaleString()}</p>}
+    {pending&&invite.canSend&&<button disabled={busy} onClick={()=>send(invite,path)}>{invite.lastSentAt?'Resend invitation':'Send invitation'}</button>}
+    {pending&&!invite.canSend&&<a href={'mailto:'+encodeURIComponent(invite.email)+'?subject=CampusConnect%20staff%20invitation&body=Please%20sign%20in%20to%20CampusConnect%20with%20your%20verified%20campus%20email%20and%20contact%20your%20campus%20administrator%20for%20activation.'}>Send invitation via email app</a>}
     {outstanding&&['renew','revoke'].map(action=><RecordAction key={action} label={action+' invitation'} busy={busy}
      submit={reason=>mutate(path+'/'+action,'POST',{reason},'Invitation updated.')}/>)}
     {pending&&account&&<button disabled={busy} onClick={()=>mutate(path+'/activate','POST',{userId:account.id},'Staff access activated.')}>Activate {account.fullName}</button>}

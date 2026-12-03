@@ -1,14 +1,13 @@
-import React,{useRef,useState} from 'react';
+import React,{useState} from 'react';
 
 const path='/admin/knowledge-sources';
-const empty={title:'',reference:'',text:'',audience:'campus'};
+export const emptySource={title:'',reference:'',text:'',audience:'campus'};
 const audiences={campus:'All campus members',student:'Students',faculty:'Faculty',societyManager:'Society managers',
  staff:'Staff',financeOfficer:'Finance officers',admin:'Admins'};
 
-export default function KnowledgeSources({call}){
- const [draft,setDraft]=useState(empty),[rows,setRows]=useState(null),[more,setMore]=useState(false);
- const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const attempt=useRef(null);
+export default function KnowledgeSources({call,draft,setDraft,attempt,busy,setBusy}){
+ const [rows,setRows]=useState(null),[more,setMore]=useState(false);
+ const [error,setError]=useState(''),[notice,setNotice]=useState('');
  async function run(action){
   setBusy(true);setError('');setNotice('');
   try{await action();}catch(err){setError(err.message);}finally{setBusy(false);}
@@ -26,7 +25,7 @@ export default function KnowledgeSources({call}){
   run(async()=>{
    attempt.current??=crypto.randomUUID();
    await call(path,{method:'POST',body:{...draft,clientId:attempt.current}});
-   setDraft(empty);attempt.current=null;setNotice('Draft saved. Review the source text before approval.');
+   setDraft(emptySource);attempt.current=null;setNotice('Draft saved. Review the source text before approval.');
    await load();
   });
  }

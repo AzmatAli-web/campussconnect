@@ -1,7 +1,7 @@
 import {submissionFailure} from './submission-failure.js';
 import {RecordAction,RoleControls,InvitationList,Pager} from './AdminRecords.jsx';
-import KnowledgeSources from './KnowledgeSources.jsx';
-import React,{useState} from 'react';
+import KnowledgeSources,{emptySource} from './KnowledgeSources.jsx';
+import React,{useRef,useState} from 'react';
 import {formatDate} from './dashboard-domain.js';
 
 const Header=({kicker,title,desc})=><div className="wc-head"><div><span className="wc-kicker">{kicker}</span><h2>{title}</h2>{desc&&<p>{desc}</p>}</div></div>;
@@ -10,7 +10,9 @@ const initialReview={method:'facultyEmail',evidenceReference:'',reviewNote:'',at
 
 export default function AdminPanel({data,setAdminPage,clearNotice,call,act,busy,showRoster,openRoster,rosters}){
  const [task,setTask]=useState(null);
- const [openedSources,setOpenedSources]=useState(false);
+ const [sourceDraft,setSourceDraft]=useState(emptySource);
+ const [sourceBusy,setSourceBusy]=useState(false);
+ const sourceAttempt=useRef(null);
  const users=data.users||[],societies=data.societies||[],audits=data.audit||[],events=data.events||[];
  const [reports,setReports]=useState(null);
  const loadReports=async()=>setReports(await call('/admin/conversation-reports'));
@@ -57,7 +59,7 @@ export default function AdminPanel({data,setAdminPage,clearNotice,call,act,busy,
   if(ok)setFinance({mode:finance.mode,userId:'',reason:'',evidenceReference:'',attested:false});
  }
  const pageControls=name=><Pager meta={data[name+'Meta']} onPage={page=>setAdminPage(name,page)} busy={busy}/>;
- const changeTask=label=>{clearNotice();setTask(label);if(label==='Assistant knowledge sources')setOpenedSources(true);};
+ const changeTask=label=>{clearNotice();setTask(label);};
  const mutate=(path,method,body,message)=>act(()=>call(path,{method,body}),message);
  const tasks = {
   'Archive society': <section className="wc-panel"><h2>Archive society</h2>
@@ -69,7 +71,7 @@ export default function AdminPanel({data,setAdminPage,clearNotice,call,act,busy,
    {(data.managers||[]).map(row=><div key={row.id}><strong>{row.society}</strong><p>{row.user}</p>
    <RecordAction label="Revoke assignment" busy={busy} submit={reason=>mutate('/admin/society-manager-assignments/'+row.id+'/revoke','POST',{reason},'Manager assignment revoked.')}/></div>)}
    {!data.managers?.length&&<Empty text="No active assignments on this page."/>}{pageControls('managers')}</section>,
-  'Assistant knowledge sources': <KnowledgeSources call={call}/>,
+  'Assistant knowledge sources': <KnowledgeSources call={call} draft={sourceDraft} setDraft={setSourceDraft} attempt={sourceAttempt} busy={sourceBusy} setBusy={setSourceBusy}/>,
   'Private messaging reports': <section className="wc-panel"><h2>Private messaging reports</h2>
    <button disabled={busy} onClick={()=>act(loadReports,'Report queue refreshed.')}>Load open reports</button>
    {reports?.length===0&&<p>No open reports.</p>}
@@ -161,14 +163,13 @@ export default function AdminPanel({data,setAdminPage,clearNotice,call,act,busy,
   <section className="wc-panel" aria-label="Administration tasks">
    <h2>Administration tasks</h2>
    <div className="wc-planner-actions" style={{display:'flex',flexWrap:'wrap',gap:'0.5rem'}}>
-    {Object.keys(tasks).map(label=><button key={label} type="button"
+    {Object.keys(tasks).map(label=><button key={label} type="button" disabled={busy||sourceBusy}
      className={task===label?'wc-primary':'wc-outline'} aria-pressed={task===label}
      onClick={()=>changeTask(label)}>{label}</button>)}
    </div>
   </section>
   {['Users and roles','Faculty verification','Assign a society manager','Finance officer access','Staff invitations','Account moderation'].includes(task)&&pageControls('users')}
   {task==='Assign a society manager'&&pageControls('societies')}
-  {openedSources&&<div hidden={task!=='Assistant knowledge sources'} style={task==='Assistant knowledge sources'?undefined:{display:'none'}}>{tasks['Assistant knowledge sources']}</div>}
-  {task!=='Assistant knowledge sources'&&<React.Fragment key={task}>{tasks[task]}</React.Fragment>}
+  <React.Fragment key={task}>{tasks[task]}</React.Fragment>
  </div>;
 }

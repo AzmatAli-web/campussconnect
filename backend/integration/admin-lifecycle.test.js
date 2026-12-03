@@ -12,7 +12,7 @@ test('campus administrator lifecycle and authorization',async t=>{
  const reason='Disposable lifecycle review';
  const seeded=await User.findOne({firebaseUid:'lab-student'});
  await User.insertMany(Array.from({length:101},(_,index)=>({universityId:seeded.universityId,
-  firebaseUid:'page-'+index,emailNormalized:'page-'+index+'@campus.example.test',fullName:'Pagination Fixture',status:'active',activeRoles:['student']})));
+  firebaseUid:'page-'+index,emailNormalized:'page-'+index+'@campus.example.test',fullName:'Pagination Fixture',requestedRole:'student',status:'active',activeRoles:['student']})));
  const users=(await api('get','/admin/users').expect(200)).body;
  const second=(await api('get','/admin/users?page=2&limit=100').expect(200)).body;
  assert.ok(second.meta.total>100);

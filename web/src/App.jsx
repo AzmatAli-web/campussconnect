@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {createUserWithEmailAndPassword,sendEmailVerification,signInWithEmailAndPassword,signOut,onAuthStateChanged,reload} from 'firebase/auth';
+import {createUserWithEmailAndPassword,sendEmailVerification,getMultiFactorResolver,TotpMultiFactorGenerator,signInWithEmailAndPassword,signOut,onAuthStateChanged,reload} from 'firebase/auth';
 import {auth,firebaseConfigured} from './firebase';
 import {callApi} from './api';
 import CampusWorkspace from './CampusWorkspace.jsx';
@@ -18,6 +18,7 @@ const readableError=err=>{
 export default function App(){
  const [user,setUser]=useState(null),[loading,setLoading]=useState(true);
  const [mode,setMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState('');
+ const [challenge,setChallenge]=useState(null),[otp,setOtp]=useState('');
  const [name,setName]=useState(''),[registrationNo,setRegistrationNo]=useState('');
  const [profile,setProfile]=useState(null),[needsProfile,setNeedsProfile]=useState(false);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
@@ -48,6 +49,20 @@ export default function App(){
     await result.user.getIdToken(true);
     if(!result.user.emailVerified)setMessage('Please verify your email before creating a campus profile.');
    }
+  }catch(err){
+   if(err.code==='auth/multi-factor-auth-required'){
+    const resolver=getMultiFactorResolver(auth,err);
+    const hint=resolver.hints.find(f=>f.factorId===TotpMultiFactorGenerator.FACTOR_ID);
+    if(hint){setChallenge({resolver,hint});setOtp('');}
+    else setError('This sign-in requires an enrolled authenticator app.');
+   }else setError(readableError(err));
+  }finally{setBusy(false);}
+ }
+ async function finishChallenge(e){
+  e.preventDefault();setBusy(true);setError('');
+  try{
+   const assertion=TotpMultiFactorGenerator.assertionForSignIn(challenge.hint.uid,otp.trim());
+   await challenge.resolver.resolveSignIn(assertion);setChallenge(null);setOtp('');setPassword('');
   }catch(err){setError(readableError(err));}finally{setBusy(false);}
  }
  async function afterVerification(){
@@ -87,7 +102,11 @@ export default function App(){
    {!firebaseConfigured&&<p className="notice">Copy <code>web/.env.example</code> to <code>web/.env</code> and fill in the Firebase Web SDK config from Firebase Console → Project settings → Your apps → Config.</p>}
    {error&&<p role="alert" className="error">{error}</p>}
    {message&&<p role="status" className="success">{message}</p>}
-   {firebaseConfigured&&!loading&&!user&&<form onSubmit={handleCredentials}>
+   {firebaseConfigured&&!loading&&!user&&challenge&&<form onSubmit={finishChallenge}>
+    <label>Authenticator code<input required autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" value={otp} onChange={e=>setOtp(e.target.value)}/></label>
+    <button disabled={busy}>Verify sign-in</button><button type="button" disabled={busy} onClick={()=>{setChallenge(null);setOtp('');}}>Cancel</button>
+   </form>}
+   {firebaseConfigured&&!loading&&!user&&!challenge&&<form onSubmit={handleCredentials}>
     <label>{domains.includes('gmail.com')?'Email':'University email'}<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={'student@'+(domains[0]||'university.edu.pk')}/></label>
     <label>Password<input required minLength={6} type="password" autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)}/></label>
     <button disabled={busy} type="submit">{busy?'Working…':mode==='login'?'Sign in':'Create account'}</button>

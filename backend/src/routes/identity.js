@@ -1,3 +1,4 @@
+import {checkAdminSession} from '../services/admin-access.js';
 import {Router} from 'express';
 import mongoose from 'mongoose';
 import {User} from '../models/user.js';
@@ -45,6 +46,7 @@ export function identityRouter({config,firebaseAuth}) {
   const user=await User.findOne({firebaseUid:req.firebaseClaims.uid,universityId:config.universityId});
   if (!user) throw new HttpError(404,'PROFILE_NOT_FOUND','Profile not provisioned');
   if (user.emailNormalized!==email) throw new HttpError(403,'EMAIL_CHANGED','Email change requires administrator review');
+  await checkAdminSession(config,user,req.firebaseClaims);
   req.currentUser=user;next();
  });
  router.get('/me',own,(req,res)=>res.json(data(req.currentUser)));

@@ -51,6 +51,21 @@ test('Admin Lab uses real UI and API with disposable records', {timeout: 180_000
   assert.equal(log.status, 200);
   assert.ok((await log.json()).data.some(entry => entry.action === 'society.initial.created'));
 
+  const taskButton = name => page.getByRole('region',{name:'Administration tasks'}).getByRole('button',{name,exact:true});
+  await taskButton('Assistant knowledge sources').click();
+  assert.equal(await page.getByText('Campus society created.',{exact:true}).count(),0);
+  await page.getByLabel('Title',{exact:true}).fill('Unsubmitted source');
+  await taskButton('Archive society').click();
+  assert.equal(await page.getByLabel('Source text').count(),0);
+  await page.getByRole('button',{name:'Archive Test Computing Society',exact:true}).click();
+  await page.getByLabel('Reason for archive test computing society').fill('Clean up browser acceptance fixture');
+  await page.getByRole('button',{name:'Confirm archive test computing society',exact:true}).click();
+  await page.getByText('Society archived.',{exact:true}).waitFor();
+  await taskButton('Audit trail').click();
+  await page.getByText('Clean up browser acceptance fixture',{exact:true}).waitFor();
+  await taskButton('Assistant knowledge sources').click();
+  assert.equal(await page.getByLabel('Title',{exact:true}).inputValue(),'Unsubmitted source');
+
   await page.getByRole('link', {name: 'Test Student', exact: true}).click();
   await navigation.getByRole('button', {name: /Explore events/}).click();
   await page.getByRole('heading', {name: 'Fictional campus workshop'}).waitFor();

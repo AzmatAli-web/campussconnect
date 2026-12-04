@@ -1,3 +1,4 @@
+import {checkAdminSession} from '../services/admin-access.js';
 import mongoose from 'mongoose';
 import {User} from '../models/user.js';
 import {requireFirebaseAuth} from './firebase-auth.js';
@@ -13,6 +14,7 @@ export const campusUserMiddleware=({config,firebaseAuth})=>[
   if(!user) throw new HttpError(403,'PROFILE_REQUIRED','Create your campus profile first');
   if(user.emailNormalized!==email) throw new HttpError(403,'EMAIL_CHANGED','Contact an administrator');
   if(user.status!=='active'||effectiveRoles(user).length===0) throw new HttpError(403,'ACCOUNT_NOT_ACTIVE','Account not active');
+  await checkAdminSession(config,user,req.firebaseClaims);
   req.currentUser=user;req.roles=effectiveRoles(user);
   next();
  })

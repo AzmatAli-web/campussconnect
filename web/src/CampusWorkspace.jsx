@@ -34,6 +34,7 @@ const Admin=lazy(()=>import('./AdminPanel.jsx'));
 
 const CampusAssistant=lazy(()=>import('./CampusAssistant.jsx'));
 const MessagesPage=lazy(()=>import('./MessagesPage.jsx'));
+const AuthenticatorSetup=lazy(()=>import('./AuthenticatorSetup.jsx'));
 const titles={assistant:'Campus assistant',messages:'Private messages',profile:'My profile',overview:'Your campus at a glance',events:'Explore campus events',registrations:'My registrations',announcements:'Campus announcements',timetable:'Official academic timetable',resources:'Academic learning resources',assignments:'Assignment Tracker',study:'Weekly Study Planner',calendar:'My Campus Calendar',marketplace:'Student Marketplace',lostfound:'Campus Lost & Found',societies:'Campus Society Memberships',notifications:'Campus Notifications',complaints:'Private complaints & tracking',fees:'Fees & payment records',organizer:'Organizer studio',admin:'Campus administration'};
 const requestsFor=(tab,profile)=>{
  const requested={};
@@ -44,7 +45,7 @@ const requestsFor=(tab,profile)=>{
   requested.organized='/me/organized-events?limit=100';
   if(hasRole(profile,'societyManager'))requested.managed='/me/managed-societies';
  }
- if(tab==='admin'){requested.users='/admin/users?limit=100';requested.societies='/societies?limit=100';requested.audit='/admin/audit-logs?limit=50';}
+ if(tab==='admin'){requested.managers='/admin/society-manager-assignments?limit=25';requested.invitations='/admin/staff-invitations?limit=25';requested.users='/admin/users?limit=100';requested.societies='/societies?limit=100';requested.audit='/admin/audit-logs?limit=50';}
  return requested;
 };
 
@@ -53,6 +54,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
  const [tab,setTab]=useState('overview'),[data,setData]=useState({}),[loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(null),[revision,setRevision]=useState(0),[menu,setMenu]=useState(false);
  const [rosters,setRosters]=useState({}),[openRoster,setOpenRoster]=useState(null);
+ const [adminPages,setAdminPages]=useState({});
  const idempotencyKeys=useRef(new Map());
  const [registrationRetry,setRegistrationRetry]=useState({});
  const menuButton=useRef(null),sidebar=useRef(null),pageHeading=useRef(null),focusHeading=useRef(false);
@@ -65,12 +67,15 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
   const requests=requestsFor(activeTab,profile);
   (async()=>{
    const entries=Object.entries(requests);
-   const results=await Promise.allSettled(entries.map(([,url])=>callApi(url,user)));
+   const results=await Promise.allSettled(entries.map(([name,url])=>activeTab==='admin' ? callApi(url+'&page='+(adminPages[name]||1),user,{includeMeta:true}) : callApi(url,user)));
    if(!current)return;
    const next={};const failures=[];
    results.forEach((result,i)=>{
     const name=entries[i][0];
-    if(result.status==='fulfilled')next[name]=Array.isArray(result.value)?result.value:[];
+    if(result.status==='fulfilled'){
+     if(activeTab==='admin'){next[name]=result.value.data;next[name+'Meta']=result.value.meta;}
+     else next[name]=Array.isArray(result.value)?result.value:[];
+    }
     else failures.push(name+': '+(result.reason?.message||'Request failed'));
    });
    setData(previous=>({...previous,...next}));
@@ -78,7 +83,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
    setLoading(false);
   })();
   return ()=>{current=false;};
- },[activeTab,profile,user,revision]);
+ },[activeTab,profile,user,revision,adminPages]);
  async function act(action,success,onFailure){
   if(busy)return false;
   setBusy(true);setNotice(null);
@@ -136,7 +141,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
  const timetableKey=timetablePreferenceKey(profile);
  const notesKey=savedNotesKey(profile);
  const assignmentKey=plannerKey(profile);
- const props={data,profile,user,busy,call,act,register,registrationRetry,showRoster,openRoster,rosters,choose};
+ const props={clearNotice:()=>setNotice(null),setAdminPage:(name,page)=>setAdminPages(prev=>({...prev,[name]:page})),data,profile,user,busy,call,act,register,registrationRetry,showRoster,openRoster,rosters,choose};
  const page={
   assistant:<CampusAssistant key={profile._id} call={call}/>,
   messages:<MessagesPage key={profile._id} user={user} call={call}/>,
@@ -155,7 +160,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
   notifications:<NotificationsPage {...props}/>,
   complaints:<ComplaintsPage {...props}/>,
   fees:<FeesPage {...props}/>,
-  profile:<form className="wc-panel wc-stack" key={profile._id} onSubmit={event=>{
+  profile:<><form className="wc-panel wc-stack" key={profile._id} onSubmit={event=>{
    event.preventDefault();
    const values=new FormData(event.currentTarget);
    const body={fullName:values.get('fullName').trim(),registrationNo:values.get('registrationNo').trim()||null};
@@ -165,7 +170,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
    <label>Full name<input required minLength={2} maxLength={120} name="fullName" defaultValue={profile.fullName}/></label>
    <label>Registration number (optional)<input minLength={3} maxLength={40} name="registrationNo" defaultValue={profile.registrationNo||''}/></label>
    <button className="wc-primary" disabled={busy}>Save profile</button>
-  </form>,
+  </form>{user?.auth&&<AuthenticatorSetup key={user.uid} user={user}/>}</>,
   organizer:<Organizer {...props}/>,
   admin:<Admin {...props}/>
  }[activeTab];

@@ -12,7 +12,8 @@ const bootstrapSchema=new Schema({
 
 const auditSchema=new Schema({
   universityId:objectId,
-  actorId:objectId,
+  actorId:{type:Schema.Types.ObjectId,required:function(){return !this.operator;}},
+  operator:{type:String,maxlength:200},
   action:{type:String,required:true,maxlength:100},
   targetType:{type:String,required:true,maxlength:60},
   targetId:objectId,
@@ -25,6 +26,8 @@ const staffInvitationSchema=new Schema({
   universityId:objectId,
   universityEmailNormalized:{type:String,required:true,lowercase:true,trim:true},
   invitedBy:objectId,
+  lastSentAt:Date,
+  lastDeliveryKey:String,
   status:{type:String,enum:['pending','activated','revoked'],default:'pending',required:true},
   expiresAt:{type:Date,required:true},
   activatedBy:{type:Schema.Types.ObjectId,default:null},
@@ -37,3 +40,11 @@ staffInvitationSchema.index({universityId:1,status:1,expiresAt:1});
 export const AdminBootstrap=mongoose.models.AdminBootstrap??mongoose.model('AdminBootstrap',bootstrapSchema);
 export const AuditLog=mongoose.models.AuditLog??mongoose.model('AuditLog',auditSchema);
 export const StaffInvitation=mongoose.models.StaffInvitation??mongoose.model('StaffInvitation',staffInvitationSchema);
+
+const adminAuthorizationSchema=new Schema({
+ universityId:objectId,userId:objectId,firebaseUid:{type:String,required:true},
+ email:{type:String,required:true},reference:{type:String,required:true},
+ authorizedAt:{type:Date,default:Date.now}
+},{collection:'admin_authorizations'});
+adminAuthorizationSchema.index({universityId:1,userId:1},{unique:true});
+export const AdminAuthorization=mongoose.models.AdminAuthorization??mongoose.model('AdminAuthorization',adminAuthorizationSchema);

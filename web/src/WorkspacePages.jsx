@@ -7,10 +7,18 @@ function Head({tag,title,detail,right}){return <div className="wc-head"><div><sp
 function Empty({title,detail}){return <div className="wc-empty"><span>◇</span><h3>{title}</h3><p>{detail}</p></div>;}
 function Metric({icon,label,value,detail}){return <div className="wc-metric"><span>{icon}</span><small>{label}</small><strong>{value}</strong><em>{detail}</em></div>;}
 function Tag({children,kind='neutral'}){return <span className={'wc-tag '+kind}>{children}</span>;}
+function unavailableRegistrationLabel(event){
+ if(event.status==='cancelled')return 'Event cancelled';
+ if(event.status!=='published')return 'Registration unavailable';
+ const now=Date.now();
+ if(Date.parse(event.registrationOpensAt)>now)return 'Registration opens '+formatDate(event.registrationOpensAt);
+ if(Date.parse(event.registrationClosesAt)<=now || Date.parse(event.startsAt)<=now)return 'Registration closed';
+ return 'Registration unavailable';
+}
 function EventCard({event,registrations=[],profile,busy,register,retrying,showRoster,openRoster,rosters,privateView=false}){
  const own=myRegistration(event.id,registrations),full=eventFull(event);
  const open=event.registrationOpen===true&&!full&&event.status==='published';
- return <article className="wc-event"><div className="wc-event-band"><span>◷ {formatDate(event.startsAt)}</span><Tag kind={own?'good':full?'warn':open?'good':'neutral'}>{own?'Registered':full?'Full':open?'Open':'Unavailable'}</Tag></div>
+ return <article className="wc-event"><div className="wc-event-band"><span>◷ {formatDate(event.startsAt)}</span><Tag kind={own?'good':full?'warn':open?'good':'neutral'}>{own?'Registered':full?'Full':open?'Open':unavailableRegistrationLabel(event)}</Tag></div>
   <div className="wc-event-details"><h3>{event.title}</h3><p>{event.description}</p><div className="wc-event-venue">⌖ {event.venue}</div>
    <div className="wc-seats"><span>{event.confirmedCount}/{event.capacity} confirmed</span><span>{Math.max(0,event.capacity-event.confirmedCount)} seats left</span></div>
    <div className="wc-capacity"><div style={{width:Math.min(100,event.capacity?(event.confirmedCount/event.capacity)*100:0)+'%'}}/></div>
@@ -167,7 +175,7 @@ export function Registrations({user,choose,revision}){
     })}
     <nav className="wc-event-pagination" aria-label="Registration pages">
      <button type="button" className="wc-outline" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button>
-     <span role="status">Page {page} of {Math.max(1,Math.ceil(current.total/pageSize))} · {current.total} registrations</span>
+     <span role="status">Page {page} of {Math.max(1,Math.ceil(current.total/pageSize))} · {current.total} {current.total===1?'registration':'registrations'}</span>
      <button type="button" className="wc-outline" disabled={page*pageSize>=current.total} onClick={()=>setPage(p=>p+1)}>Next</button>
     </nav>
    </>:<Empty title="Nothing registered yet" detail="Browse events and register during an open registration window."/>}

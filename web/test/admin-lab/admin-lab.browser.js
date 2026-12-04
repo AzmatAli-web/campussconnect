@@ -29,7 +29,9 @@ test('Admin Lab uses real UI and API with disposable records', {timeout: 180_000
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   page.on('pageerror', error => unexpected.push(error.message));
+  await page.route('**/api/v1/me', route=>route.fulfill({status:503,body:'{}'}), {times:1});
   await page.goto(lab.url);
+  await page.getByRole('button',{name:'Retry profile'}).click();
   const navigation = page.locator('.wc-sidebar nav');
   const administration = () => navigation.getByRole('button', {name: /Administration/});
   await administration().click();
@@ -100,5 +102,10 @@ test('Admin Lab uses real UI and API with disposable records', {timeout: 180_000
   await page.getByRole('button', {name: 'View cited source'}).click();
   await page.getByText('Source unavailable', {exact:true}).waitFor();
   assert.equal(await page.getByText(answer,{exact:true}).count(),0);
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await page.getByText('You’re signed out.',{exact:false}).waitFor();
+  await page.reload();
+  await page.getByText('You’re signed out.',{exact:false}).waitFor();
+  assert.equal(await page.locator('.wc-sidebar').count(),0);
   assert.deepEqual(unexpected, []);
 });

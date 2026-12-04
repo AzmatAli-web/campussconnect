@@ -53,7 +53,11 @@ export function marketplaceFilter(query){
 }
 export function marketplaceReportInput(body){
  requireBody(body,['reason','detail']);
- const reason=choice(body.reason,['spam','scam','prohibited','misleading','other'],'reason');
+ const reasons=['spam','scam','prohibited','misleading','other'];
+ const reason=body.reason;
+ if(!reasons.includes(reason)){
+  throw new HttpError(422,'INVALID_REASON','Choose a report reason ('+reasons.join(', ')+'). Use detail to describe the issue.');
+ }
  const detail=body.detail===undefined?'':(body.detail===''?'':textField(body.detail,'detail',3,1000));
  return {reason,detail};
 }

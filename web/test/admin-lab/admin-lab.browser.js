@@ -102,7 +102,7 @@ test('Admin Lab uses real UI and API with disposable records', {timeout: 180_000
   await page.getByRole('button', {name: 'View cited source'}).click();
   await page.getByText('Source unavailable', {exact:true}).waitFor();
   assert.equal(await page.getByText(answer,{exact:true}).count(),0);
-  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await page.getByRole('button',{name:/Sign out$/}).click();
   await page.getByText('You’re signed out.',{exact:false}).waitFor();
   await page.reload();
   await page.getByText('You’re signed out.',{exact:false}).waitFor();

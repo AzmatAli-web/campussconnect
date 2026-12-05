@@ -184,9 +184,9 @@ export default function AcademicResourcesPage({profile,user,call,act,busy,notesK
    </form>
    {loading?<p className="wc-resource-muted">Loading course resources…</p>:
     resources.length?<div className="wc-resource-courses">
-     <p className="wc-resource-muted" role="status">Showing {resources.length} matching PDFs (up to 100 newest results).</p>
+     <p className="wc-resource-muted" role="status">Showing {resources.length} matching {resources.length===1?'PDF':'PDFs'} (up to 100 newest results).</p>
      {groupCourseResources(resources).map(group=><section key={group.key} aria-label={group.course+' resources'}>
-      <h3 className="wc-course-heading">{group.program} · Semester {group.semester} · {group.course} <small>({group.items.length} PDFs)</small></h3>
+      <h3 className="wc-course-heading">{group.program} · Semester {group.semester} · {group.course} <small>({group.items.length} {group.items.length===1?'PDF':'PDFs'})</small></h3>
       {list(group.items)}
      </section>)}
     </div>:

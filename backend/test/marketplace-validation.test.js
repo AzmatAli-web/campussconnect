@@ -35,6 +35,8 @@ test('Marketplace filters paginate and escape regex metacharacters',()=>{
 });
 test('reports, moderation and output shapes omit private identifiers',()=>{
  assert.equal(marketplaceReportInput({reason:'scam'}).reason,'scam');
+ assert.throws(()=>marketplaceReportInput({reason:'free text'}), error=>
+  error.code==='INVALID_REASON' && ['spam','scam','prohibited','misleading','other','detail'].every(word=>error.message.includes(word)));
  assert.throws(()=>marketplaceReportInput({reason:'scam',reporterId:'other'}));
  assert.throws(()=>marketplaceResolutionInput({action:'archive',note:'no'}));
  assert.equal(marketplaceResolutionInput({action:'dismiss',note:'No violation found'}).action,'dismiss');

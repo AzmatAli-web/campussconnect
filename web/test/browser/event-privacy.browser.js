@@ -372,7 +372,8 @@ test('real React workspace: two students share event counts, never receipts or r
   await a.getByLabel('Search notes').fill('fixture');
   await a.locator('.wc-resource-filter select').selectOption('7');
   await a.getByRole('button', {name:'Search',exact:true}).click();
-  await a.getByRole('heading', {name:'BSE · Semester 7 · CSC494 (1 PDFs)'}).waitFor();
+  await a.getByRole('heading', {name:'BSE · Semester 7 · CSC494 (1 PDF)'}).waitFor();
+  await a.getByText('Showing 1 matching PDF (up to 100 newest results).',{exact:true}).waitFor();
   await a.getByLabel('Search notes').fill('unmatched phrase');
   await a.getByRole('button', {name:'Search',exact:true}).click();
   await a.getByRole('heading', {name:'No matching course PDFs'}).waitFor();
@@ -408,6 +409,7 @@ test('real React workspace: two students share event counts, never receipts or r
   await a.getByRole('button', {name: 'Clear filters'}).click();
   await a.getByLabel('Event timing').selectOption('past');
   await a.getByRole('heading', {name: 'Past science fair'}).waitFor();
+  await a.getByText('Registration closed',{exact:true}).waitFor();
   assert.equal(await a.getByRole('button', {name: 'Add to calendar'}).count(), 0);
   await a.getByLabel('Search events').fill('no such event');
   await a.getByRole('button', {name: 'Search', exact: true}).click();

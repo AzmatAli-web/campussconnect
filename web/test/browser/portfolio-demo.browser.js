@@ -27,7 +27,12 @@ test('public demo connects the three role workflows inside one tab', async t => 
   await page.goto(origin);
   await page.getByRole('link',{name:'Try the portfolio demo'}).click();
   const button=(name)=>page.getByRole('button',{name});
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await button(/^Society Manager/).click();
+  const entrance=page.locator('.demo-grid');
+  assert.equal(await entrance.evaluate(el=>getComputedStyle(el).animationName),'campus-enter');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await entrance.evaluate(el=>getComputedStyle(el).animationName),'none');
   await page.getByLabel('Event title').fill('Design meetup');
   await page.getByLabel('Venue').fill('Demo Hall');
   await button('Publish event').click();

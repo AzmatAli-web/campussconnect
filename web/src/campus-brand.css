@@ -29,3 +29,12 @@
   background: repeating-radial-gradient(ellipse at 50% 100%, transparent 0 10%, currentColor 10.5% 11%, transparent 11.5% 15%);
   border: 1px solid currentColor;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes campus-enter {
+    from { opacity: .75; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .campus-enter { animation: campus-enter 160ms ease-out; }
+}

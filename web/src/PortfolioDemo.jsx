@@ -42,10 +42,10 @@ export default function PortfolioDemo() {
     {role ? <>
       <nav aria-label="Demo controls"><button onClick={()=>choose(null)}>Switch role</button>
         <button onClick={()=>{setData(freshDemo());choose(null);setNotice('Demo reset. Choose a role to start again.');}}>Reset demo</button></nav>
-    </> : <div className="demo-roles">{roles.map(item=><button key={item.id} onClick={()=>choose(item)}>
+    </> : <div className="demo-roles campus-enter">{roles.map(item=><button key={item.id} onClick={()=>choose(item)}>
       <strong>{item.label}</strong><span>{item.task}</span></button>)}</div>}
     <p role="status">{notice}</p>
-    {role && <div className="demo-grid" key={role.id}>
+    {role && <div className="demo-grid campus-enter" key={role.id}>
       {role.id==='demo-manager' && <section><h2>Publish a society event</h2>
         <form onSubmit={e=>publish(e,'createEvent')}>
           <label>Event title<input required minLength={3} name="title"/></label>

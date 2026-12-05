@@ -1,3 +1,4 @@
+import {CampusMark, CampusArcade} from './CampusBrand.jsx';
 import {submissionFailure} from './submission-failure.js';
 import React,{Suspense,lazy,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {callApi} from './api.js';
@@ -178,16 +179,16 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
  return <div className="wc-layout">
   <aside id="campus-sidebar" ref={sidebar} className={'wc-sidebar '+(menu?'open':'')}
    onKeyDown={event=>{if(menu&&event.key==='Escape'){event.preventDefault();closeMenu();}}}>
-   <div className="wc-brand"><div className="wc-logo">C·</div><div><strong>CampusConnect</strong><small>COMSATS Abbottabad</small></div></div>
+   <div className="wc-brand"><CampusMark/><div><strong>CampusConnect</strong><small>COMSATS Abbottabad</small></div></div>
    <span className="wc-side-label">YOUR WORKSPACE</span>
    <button type="button" className="wc-close-menu" onClick={closeMenu}>Close campus menu</button>
    <nav aria-label="Campus workspace">{nav.map(item=><button aria-current={item.id===activeTab?'page':undefined} className={item.id===activeTab?'selected':''} key={item.id} onClick={()=>choose(item.id)}><span aria-hidden="true">{item.icon}</span>{item.label}</button>)}</nav>
    <div className="wc-sidebar-footer"><small>University identity verified</small><div className="wc-account"><span>{profile.fullName?.slice(0,1).toUpperCase()||'U'}</span><div><strong>{profile.fullName}</strong><small>{displayRole(profile)}</small></div></div><button onClick={onSignOut}>↪ Sign out</button></div>
   </aside>
   <div className="wc-main">
-   <header className="wc-topbar"><button type="button" ref={menuButton} className="wc-mobile-menu" aria-label="Campus menu" aria-controls="campus-sidebar" aria-expanded={menu} onClick={()=>menu?closeMenu():setMenu(true)}>☰</button><span>UNIVERSITY PORTAL <b>/</b> {activeTab.toUpperCase()}</span><div><span className="wc-auth-dot">● Verified session</span><button className="wc-refresh" onClick={()=>setRevision(n=>n+1)}>↻ Refresh</button></div></header>
+   <header className="wc-topbar"><button type="button" ref={menuButton} className="wc-mobile-menu" aria-label="Campus menu" aria-controls="campus-sidebar" aria-expanded={menu} onClick={()=>menu?closeMenu():setMenu(true)}>☰</button><span>Campus <b>/</b> {nav.find(item=>item.id===activeTab)?.label}</span><div><span className="wc-auth-dot">● Verified session</span><button className="wc-refresh" onClick={()=>setRevision(n=>n+1)}>↻ Refresh</button></div></header>
    <main className="wc-content">
-    <div className="wc-hero"><div><span>CAMPUSCONNECT / AUTHENTICATED WORKSPACE</span><h1 ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1><p>{activeTab==='assignments'?'Keep track of your own deadlines and completed work.':'Information from your campus backend, protected by your verified Firebase session.'}</p></div><div className="wc-hero-mark" aria-hidden="true">✧</div></div>
+    <div className={'wc-hero'+(activeTab==='overview'?' wc-hero-overview':'')}><div><h1 ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1>{activeTab==='assignments'&&<p>Keep track of your deadlines and completed work.</p>}</div>{activeTab==='overview'&&<CampusArcade/>}</div>
     {notice&&<div role="status" className={'wc-notice '+notice.kind}><strong>{notice.kind==='success'?'✓':'!'}</strong><p>{notice.text}</p><button aria-label="Dismiss message" onClick={()=>setNotice(null)}>×</button></div>}
     {loading&&!(activeTab==='admin'&&data.users)&&!['events','registrations','announcements','societies','assignments'].includes(activeTab)?<div className="wc-loading"><div/><div/><div/></div>:
      <Suspense fallback={<div role="status" className="wc-loading"><div/><div/><div/></div>}>

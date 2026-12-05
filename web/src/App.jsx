@@ -1,3 +1,4 @@
+import {CampusMark, CampusArcade} from './CampusBrand.jsx';
 import React,{useEffect,useState} from 'react';
 import {createUserWithEmailAndPassword,sendEmailVerification,getMultiFactorResolver,TotpMultiFactorGenerator,signInWithEmailAndPassword,signOut,onAuthStateChanged,reload} from 'firebase/auth';
 import {auth,firebaseConfigured} from './firebase';
@@ -94,11 +95,11 @@ export default function App(){
   user={user} profile={profile} onSignOut={()=>signOut(auth)} onProfileChange={setProfile}
  />;
  return <main className="shell">
-  <header><div className="logo">CC</div><div><strong>CampusConnect</strong><small>COMSATS Abbottabad · MVP</small></div></header>
+  <header className="access-brand"><div className="access-wordmark"><CampusMark/><div><strong>CampusConnect</strong><small>COMSATS Abbottabad</small></div></div><CampusArcade/></header>
   <section className="panel">
-   <span className="eyebrow">Student access</span>
+   <span className="eyebrow">Campus access</span>
    <h1>{!firebaseConfigured?'Complete Firebase setup':loading?'Loading…':!user?(mode==='login'?'Welcome back':'Create your account'):!user.emailVerified?'Verify your university email':profile?'Your student profile':'Complete your campus profile'}</h1>
-   <p className="intro">Secure university access powered by Firebase Authentication and MongoDB.</p>
+   {!user && !challenge && firebaseConfigured && !loading && <p className="intro">{mode==='login'?'Sign in to your campus workspace.':'Use your university email to create a student profile.'}</p>}
    {!firebaseConfigured&&<p className="notice">Copy <code>web/.env.example</code> to <code>web/.env</code> and fill in the Firebase Web SDK config from Firebase Console → Project settings → Your apps → Config.</p>}
    {error&&<p role="alert" className="error">{error}</p>}
    {message&&<p role="status" className="success">{message}</p>}

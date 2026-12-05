@@ -188,7 +188,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
   <div className="wc-main">
    <header className="wc-topbar"><button type="button" ref={menuButton} className="wc-mobile-menu" aria-label="Campus menu" aria-controls="campus-sidebar" aria-expanded={menu} onClick={()=>menu?closeMenu():setMenu(true)}>☰</button><span>Campus <b>/</b> {nav.find(item=>item.id===activeTab)?.label}</span><div><span className="wc-auth-dot">● Verified session</span><button className="wc-refresh" onClick={()=>setRevision(n=>n+1)}>↻ Refresh</button></div></header>
    <main className="wc-content">
-    <div className={'wc-hero'+(activeTab==='overview'?' wc-hero-overview':'')}><div><h1 ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1>{activeTab==='assignments'&&<p>Keep track of your deadlines and completed work.</p>}</div>{activeTab==='overview'&&<CampusArcade/>}</div>
+    <div className={'wc-hero'+(activeTab==='overview'?' wc-hero-overview':'')}><div><h1 key={activeTab} className="campus-enter" ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1>{activeTab==='assignments'&&<p>Keep track of your deadlines and completed work.</p>}</div>{activeTab==='overview'&&<CampusArcade/>}</div>
     {notice&&<div role="status" className={'wc-notice '+notice.kind}><strong>{notice.kind==='success'?'✓':'!'}</strong><p>{notice.text}</p><button aria-label="Dismiss message" onClick={()=>setNotice(null)}>×</button></div>}
     {loading&&!(activeTab==='admin'&&data.users)&&!['events','registrations','announcements','societies','assignments'].includes(activeTab)?<div className="wc-loading"><div/><div/><div/></div>:
      <Suspense fallback={<div role="status" className="wc-loading"><div/><div/><div/></div>}>

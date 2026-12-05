@@ -41,3 +41,45 @@
 .wc-registration-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .wc-registration-row>.wc-tag{margin-left:auto}
 @media(max-width:540px){.wc-registration-row{flex-wrap:wrap}.wc-registration-row>div{flex-basis:70%}}
+
+
+/* Campus workspace surfaces and navigation */
+.wc-layout {
+  --ink: #213d33;
+  --muted: #536a60;
+  --line: #d9e3db;
+  --teal: #267151;
+  background: #f4f6f1;
+}
+.wc-sidebar { background: #182f29; }
+.wc-brand { padding-bottom: 26px; }
+.wc-brand strong { font-size: 17px; letter-spacing: -.045em; }
+.wc-brand small, .wc-side-label { color: #b7cbbd; }
+.wc-sidebar nav { gap: 3px; }
+.wc-sidebar nav button { color: #d2e0d5; }
+.wc-sidebar nav button:hover { background: #29483c; }
+.wc-sidebar nav button.selected { background: #dff4a8; border-color: transparent; color: #1b3828; }
+.wc-topbar { margin: 0; background: #fcfdf9; border-color: var(--line); font-size: 13px; letter-spacing: 0; color: var(--muted); }
+.wc-content { max-width: 1380px; }
+.wc-hero { display: flex; padding: 10px 0 14px; min-height: auto; background: none; color: var(--ink); border-radius: 0; box-shadow: none; }
+.wc-hero::after { display: none; }
+.wc-hero h1 { font-size: clamp(26px, 3.2vw, 44px); line-height: 1.12; letter-spacing: -.05em; margin: 0; }
+.wc-hero p { color: var(--muted); margin-top: 10px; }
+.wc-hero-overview { isolation: isolate; padding: clamp(24px, 4vw, 54px); background: #204638; color: #fff; border-radius: 20px; min-height: 156px; }
+.wc-hero-overview > div:first-child { max-width: 67%; }
+.wc-hero-overview .campus-arcade { position: absolute; inset: 16% -2% -1px auto; width: 30%; z-index: -1; }
+.wc-panel, .wc-metric, .wc-event { border-color: var(--line); box-shadow: 0 2px 5px #19322709; }
+.wc-head h2 { color: var(--ink); letter-spacing: -.035em; }
+.wc-head p, .wc-compact small, .wc-event-details > p { color: var(--muted); }
+.wc-kicker, .wc-link, .wc-metric > em { color: #326749; }
+.wc-metric > span, .wc-compact > span:first-child { background: #e9f1d8; color: #315f41; }
+.wc-primary { background: #205b46; color: #fff; border-color: #205b46; }
+.wc-primary:hover:not(:disabled) { background: #164835; }
+.wc-layout button:focus-visible { outline: 3px solid #34774e; }
+.wc-sidebar button:focus-visible { outline-color: #e1f696; }
+.wc-event-band { background: #edf4e5; }
+@media (max-width: 540px) {
+  .wc-hero-overview { min-height: 120px; padding: 20px; }
+  .wc-hero-overview > div:first-child { max-width: 73%; }
+  .wc-hero-overview .campus-arcade { width: 24%; }
+}

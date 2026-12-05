@@ -1,0 +1,19 @@
+.portfolio-demo { max-width: 1040px; margin: auto; padding: clamp(16px,4vw,48px); color: #213d33; }
+.portfolio-demo header, .portfolio-demo header > div, .portfolio-demo nav { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.portfolio-demo header { justify-content: space-between; }
+.portfolio-demo a { color: #24553e; }
+.demo-heading { padding: clamp(20px,4vw,44px); border-radius: 20px; background: #204638; color: white; margin-bottom: 20px; }
+.demo-heading h1 { font-size: clamp(26px,4vw,42px); letter-spacing: -.04em; }
+.demo-heading p { margin: 8px 0; }
+.demo-roles, .demo-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: 16px; align-items: start; }
+.demo-roles button, .demo-grid section { padding: 22px; background: white; color: #213d33; border: 1px solid #d1dfd5; border-radius: 16px; }
+.demo-roles button { align-self: stretch; text-align: left; }
+.demo-roles button:hover { background: #edf5df; }
+.demo-roles strong, .demo-roles span { display: block; }
+.demo-roles span { margin-top: 8px; font-weight: 400; line-height: 1.5; }
+.demo-grid section { min-width: 0; overflow-wrap: anywhere; }
+.demo-grid h2 { margin-top: 0; font-size: 20px; }
+.demo-grid article + article { border-top: 1px solid #d1dfd5; margin-top: 18px; }
+.demo-grid textarea { min-height: 90px; padding: 12px; resize: vertical; border-radius: 9px; font: inherit; }
+.portfolio-demo nav button, .demo-grid button { background: #205b46; color: white; }
+.portfolio-demo :focus-visible { outline: 3px solid #388253; outline-offset: 3px; }

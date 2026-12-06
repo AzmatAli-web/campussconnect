@@ -9,19 +9,29 @@ function staticDependencies(key, seen=new Set()){
  for(const dependency of manifest[key].imports || [])staticDependencies(dependency,seen);
  return seen;
 }
-const entryKey=Object.keys(manifest).find(key=>manifest[key].isEntry && key==='index.html');
-for(const route of ['src/App.jsx','src/PortfolioDemo.jsx']){
+function chunkKey(name){
+ const key=Object.keys(manifest).find(key=>manifest[key].file.startsWith('assets/'+name+'-') && manifest[key].file.endsWith('.js'));
+ if(!key)throw new Error('Missing JavaScript chunk: '+name);
+ return key;
+}
+const entryKey=chunkKey('index');
+const workspaceKey=chunkKey('CampusWorkspace');
+const signInKey=chunkKey('App');
+const demoKey=chunkKey('PortfolioDemo');
+for(const route of [signInKey,demoKey]){
  const startup=new Set([...staticDependencies(entryKey),...staticDependencies(route)]);
- if(startup.has('src/CampusWorkspace.jsx') || !manifest['src/CampusWorkspace.jsx']?.isDynamicEntry){
+ if(startup.has(workspaceKey) || !manifest[workspaceKey].isDynamicEntry){
   throw new Error('CampusWorkspace must load separately after sign-in');
  }
- if(route==='src/PortfolioDemo.jsx' && startup.has('src/App.jsx')){
+ if(route===demoKey && startup.has(signInKey)){
   throw new Error('Portfolio demo must load independently of sign-in');
  }
  const bytes=[...startup].reduce((sum,key)=>sum+gzipSync(readFileSync(resolve('dist',manifest[key].file))).length,0);
  console.log(route+' startup JavaScript (entry and static imports): '+(bytes/1024).toFixed(1)+' KiB gzip');
 }
-if(manifest['src/TestLab.jsx'])throw new Error('Development Test Lab must be absent from the production build');
+if(Object.values(manifest).some(chunk=>chunk.file.startsWith('assets/TestLab-'))){
+ throw new Error('Development Test Lab must be absent from the production build');
+}
 
 const assets=resolve('dist/assets');
 const files=readdirSync(assets).filter(file=>file.endsWith('.js'));

@@ -18,7 +18,7 @@ const people = {
   applicant: ['Test Faculty Applicant', [], 'faculty', 'pending', 'pending'],
 };
 
-export async function createAdminLab() {
+export async function createAdminLab({scanPdf} = {}) {
   if (mongoose.connection.readyState !== 0) throw new Error('Admin Lab needs its own process.');
   const storage = await mkdtemp(path.join(tmpdir(), 'campusconnect-admin-lab-'));
   let db;
@@ -78,7 +78,7 @@ export async function createAdminLab() {
       app: createApp({
         config: {nodeEnv: 'test', universityId: String(universityId), domains: [domain], corsOrigin: false,
           resourceUploadDir: path.join(storage, 'notes'), marketplaceUploadDir: path.join(storage, 'marketplace')},
-        firebaseAuth,
+        firebaseAuth, scanPdf,
       }),
       close,
     };

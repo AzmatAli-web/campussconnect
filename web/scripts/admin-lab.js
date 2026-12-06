@@ -4,8 +4,8 @@ import {createAdminLab} from '../../backend/test/fixtures/admin-lab.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-export async function startAdminLab({port = 5180} = {}) {
-  const fixture = await createAdminLab();
+export async function startAdminLab({port = 5180, scanPdf} = {}) {
+  const fixture = await createAdminLab({scanPdf});
   let vite;
   let closed = false;
   const close = async () => {

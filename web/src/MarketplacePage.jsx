@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {hasRole} from './dashboard-domain.js';
-import {downloadMarketplacePhoto,uploadMarketplacePhoto} from './api.js';
+import {downloadMarketplacePhoto,uploadMarketplacePhoto,validateMarketplacePhoto} from './api.js';
 import './marketplace.css';
 
 const categories=['books','electronics','furniture','clothing','other'];
@@ -53,6 +53,10 @@ export default function MarketplacePage({profile,user,call,act,busy}){
  useEffect(()=>{load();},[]);
  async function create(e){
   e.preventDefault();
+  if(photo){
+   try{validateMarketplacePhoto(photo);}
+   catch(err){setError(err.message);return;}
+  }
   const body={...draft,pricePkr:Number(draft.pricePkr)};
   if(!Number.isSafeInteger(body.pricePkr)||body.pricePkr<0||body.pricePkr>5000000){
    setError('Enter a valid whole PKR price from 0 to 5,000,000.');return;

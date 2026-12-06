@@ -91,10 +91,13 @@ export async function downloadMarketplacePhoto(user,id){
  if(bytes.size>2*1024*1024)throw new Error('Photo is too large.');
  return bytes;
 }
-export async function uploadMarketplacePhoto(user,id,file){
- if(!/^[a-f0-9]{24}$/i.test(id))throw new Error('Invalid listing identifier.');
+export function validateMarketplacePhoto(file){
  if(!file||file.size>2*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))
   throw new Error('Choose a JPEG, PNG or WebP photo up to 2 MB.');
+}
+export async function uploadMarketplacePhoto(user,id,file){
+ if(!/^[a-f0-9]{24}$/i.test(id))throw new Error('Invalid listing identifier.');
+ validateMarketplacePhoto(file);
  const token=await user.getIdToken();
  const data=new FormData();data.append('file',file);
  const response=await fetch(base+'/marketplace/'+id+'/image',{

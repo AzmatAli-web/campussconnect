@@ -2,6 +2,27 @@ import {readdirSync,readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {join,resolve} from 'node:path';
 
+const manifest=JSON.parse(readFileSync(resolve('dist/.vite/manifest.json'),'utf8'));
+function staticDependencies(key, seen=new Set()){
+ if(seen.has(key))return seen;
+ seen.add(key);
+ for(const dependency of manifest[key].imports || [])staticDependencies(dependency,seen);
+ return seen;
+}
+const entryKey=Object.keys(manifest).find(key=>manifest[key].isEntry && key==='index.html');
+for(const route of ['src/App.jsx','src/PortfolioDemo.jsx']){
+ const startup=new Set([...staticDependencies(entryKey),...staticDependencies(route)]);
+ if(startup.has('src/CampusWorkspace.jsx') || !manifest['src/CampusWorkspace.jsx']?.isDynamicEntry){
+  throw new Error('CampusWorkspace must load separately after sign-in');
+ }
+ if(route==='src/PortfolioDemo.jsx' && startup.has('src/App.jsx')){
+  throw new Error('Portfolio demo must load independently of sign-in');
+ }
+ const bytes=[...startup].reduce((sum,key)=>sum+gzipSync(readFileSync(resolve('dist',manifest[key].file))).length,0);
+ console.log(route+' startup JavaScript (entry and static imports): '+(bytes/1024).toFixed(1)+' KiB gzip');
+}
+if(manifest['src/TestLab.jsx'])throw new Error('Development Test Lab must be absent from the production build');
+
 const assets=resolve('dist/assets');
 const files=readdirSync(assets).filter(file=>file.endsWith('.js'));
 const featureModules=['AdminPanel','TimetablePage','AcademicResourcesPage',

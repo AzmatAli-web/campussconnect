@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host localhost",
-    "build": "vite build && node scripts/check-bundle.js",
+    "build": "vite build --manifest && node scripts/check-bundle.js",
     "preview": "vite preview",
     "test": "node --test test/*.test.js",
     "test:browser": "node --test test/browser/*.browser.js",

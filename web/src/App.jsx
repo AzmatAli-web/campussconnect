@@ -3,7 +3,7 @@ import React,{useEffect,useState} from 'react';
 import {createUserWithEmailAndPassword,sendEmailVerification,getMultiFactorResolver,TotpMultiFactorGenerator,signInWithEmailAndPassword,signOut,onAuthStateChanged,reload} from 'firebase/auth';
 import {auth,firebaseConfigured} from './firebase';
 import {callApi} from './api';
-import CampusWorkspace from './CampusWorkspace.jsx';
+const CampusWorkspace = React.lazy(() => import('./CampusWorkspace.jsx'));
 const domains=(import.meta.env.VITE_UNIVERSITY_EMAIL_DOMAIN||'').split(',').map(value=>value.trim().toLowerCase()).filter(Boolean);
 const matchesUniversity=email=>domains.some(domain=>email.toLowerCase().trim().endsWith('@'+domain));
 const readableError=err=>{

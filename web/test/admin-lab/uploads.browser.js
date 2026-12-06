@@ -62,9 +62,18 @@ test('faculty PDF and marketplace photo round trips through the web portal', {ti
   const imageUrl=lab.url+'/api/v1/marketplace/'+(await item.json()).data.id+'/image';
   await page.getByRole('img',{name:'Photo of '+title}).first().waitFor();
   assert.equal((await page.request.get(imageUrl)).status(),401);
+  const rejectedImage=await page.request.post(imageUrl,{headers,multipart:{
+    file:{name:'invalid.png',mimeType:'image/png',buffer:Buffer.from('plain text fixture')}
+  }});
+  assert.ok([415,422].includes(rejectedImage.status()),'invalid image bytes must be rejected');
+  const otherHeaders={Authorization:'Bearer lab-registrant'};
+  const replacement=await page.request.post(imageUrl,{headers:otherHeaders,multipart:{
+    file:{name:'textbook.png',mimeType:'image/png',buffer:png}
+  }});
+  assert.equal(replacement.status(),404);
   await open('registrant',/Marketplace/i);
   const img=page.getByRole('img',{name:'Photo of '+title});
   await img.waitFor();
   assert.ok(await img.evaluate(async el=>{await el.decode();return el.naturalWidth>0;}));
-  assert.deepEqual(await (await page.request.get(imageUrl,{headers:{Authorization:'Bearer lab-registrant'}})).body(),png);
+  assert.deepEqual(await (await page.request.get(imageUrl,{headers:otherHeaders})).body(),png);
 });

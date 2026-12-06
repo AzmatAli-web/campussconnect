@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import CampusWorkspace from '../../src/CampusWorkspace.jsx';
 import {callApi} from '../../src/api.js';
 
-const roles = {reviewer: 'Second Test Admin', registrant: 'Test Registrant', admin: 'Test Admin', student: 'Test Student', faculty: 'Test Faculty', applicant: 'Faculty Applicant'};
+const roles = {finance: 'Test Finance Officer', reviewer: 'Second Test Admin', registrant: 'Test Registrant', admin: 'Test Admin', student: 'Test Student', faculty: 'Test Faculty', applicant: 'Faculty Applicant'};
 const query = new URLSearchParams(location.search).get('as');
 const persona = query === 'signed-out' ? null : Object.hasOwn(roles, query) ? query : 'admin';
 const user = {getIdToken: async () => 'lab-' + persona};

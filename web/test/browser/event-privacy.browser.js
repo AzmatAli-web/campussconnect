@@ -489,7 +489,13 @@ test('real React workspace: two students share event counts, never receipts or r
   await sameBrowserB.getByText('No study goals yet for this week.').waitFor();
   assert.equal(await sameBrowserB.getByText('Review chapter for quiz',{exact:true}).count(),0);
   await navigate(a, /Overview/);
-  await a.getByRole('region',{name:'Weekly study progress'}).getByText(/1 of 1 weekly goals completed/).waitFor();
+  await a.getByRole('heading',{name:'Your campus day'}).waitFor();
+  await a.getByRole('region',{name:'Today’s timetable'}).waitFor();
+  assert.equal(await a.getByRole('region',{name:'Personal assignment deadlines'}).count(),0);
+  assert.equal(await a.getByRole('heading',{name:'Featured events'}).count(),0);
+  await checkReflow(a,320);
+  await a.getByRole('button',{name:'Open calendar',exact:true}).click();
+  await a.getByRole('heading',{name:'Unified campus calendar'}).waitFor();
   await navigate(a, /Study Planner/);
   await a.getByRole('button',{name:'Remove goal: Review chapter for quiz'}).click();
   await a.getByText('No study goals yet for this week.').waitFor();

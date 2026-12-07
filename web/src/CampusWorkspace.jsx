@@ -156,7 +156,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
   resources:<AcademicResourcesPage key={notesKey??'resources'} notesKey={notesKey} {...props}/>,
   assignments:<AssignmentPlanner key={assignmentKey??'assignments'} storageKey={assignmentKey}/>,
   study:<StudyPlanner key={assignmentKey??'study'} assignmentKey={assignmentKey}/>,
-  calendar:<CampusCalendar key={assignmentKey??'calendar'} headingRef={pageHeading} preferenceKey={timetableKey} call={call}/>,
+  calendar:<CampusCalendar key={assignmentKey??'calendar'} assignmentKey={assignmentKey} preferenceKey={timetableKey} call={call}/>,
   marketplace:<MarketplacePage {...props}/>,
   lostfound:<LostFoundPage {...props}/>,
   societies:<SocietiesPage key={user.uid??profile.id} {...props} revision={revision}/>,

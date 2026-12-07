@@ -119,6 +119,9 @@ test('real React workspace: two students share event counts, never receipts or r
         }];
         return route.fulfill({status: 200, json: {data: notes, meta: {total: notes.length ? 13 : 0}}});
       }
+      if (method === 'GET' && path === '/api/v1/resources/'+note.id+'/file' && publishedNote) {
+        return route.fulfill({contentType:'application/pdf',body:'%PDF-1.4\n%%EOF'});
+      }
       if (method === 'GET' && path === '/api/v1/resources') {
         const q=url.searchParams.get('q')?.toLowerCase();
         const semester=url.searchParams.get('semester');
@@ -370,6 +373,7 @@ test('real React workspace: two students share event counts, never receipts or r
 
   await navigate(a, /Academic Resources/);
   await a.getByLabel('Search notes').fill('fixture');
+  await a.getByText('Course filters',{exact:true}).click();
   await a.locator('.wc-resource-filter select').selectOption('7');
   await a.getByRole('button', {name:'Search',exact:true}).click();
   await a.getByRole('heading', {name:'BSE · Semester 7 · CSC494 (1 PDF)'}).waitFor();
@@ -385,6 +389,9 @@ test('real React workspace: two students share event counts, never receipts or r
   await navigate(a, /Academic Resources/);
   await a.getByRole('button', {name: 'Saved notes (1)', exact: true}).click();
   await a.getByRole('heading', {name: note.title}).waitFor();
+  const downloadReady=a.waitForEvent('download');
+  await a.getByRole('button',{name:'Download PDF',exact:true}).click();
+  assert.equal((await downloadReady).suggestedFilename(),note.fileName);
 
   await navigate(sameBrowserB, /Academic Resources/);
   await sameBrowserB.getByRole('button', {name: 'Saved notes (0)', exact: true}).click();

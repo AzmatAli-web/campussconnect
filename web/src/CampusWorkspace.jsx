@@ -36,7 +36,7 @@ const Admin=lazy(()=>import('./AdminPanel.jsx'));
 const CampusAssistant=lazy(()=>import('./CampusAssistant.jsx'));
 const MessagesPage=lazy(()=>import('./MessagesPage.jsx'));
 const AuthenticatorSetup=lazy(()=>import('./AuthenticatorSetup.jsx'));
-const titles={assistant:'Campus assistant',messages:'Private messages',profile:'My profile',overview:'Your campus at a glance',events:'Explore campus events',registrations:'My registrations',announcements:'Campus announcements',timetable:'Official academic timetable',resources:'Academic learning resources',assignments:'Assignment Tracker',study:'Weekly Study Planner',calendar:'My Campus Calendar',marketplace:'Student Marketplace',lostfound:'Campus Lost & Found',societies:'Campus Society Memberships',notifications:'Campus Notifications',complaints:'Private complaints & tracking',fees:'Fees & payment records',organizer:'Organizer studio',admin:'Campus administration'};
+const titles={assistant:'Campus assistant',messages:'Private messages',profile:'My profile',overview:'Your campus at a glance',events:'Explore campus events',registrations:'My registrations',announcements:'Campus announcements',timetable:'Official academic timetable',resources:'Academic resources',assignments:'Assignment Tracker',study:'Weekly Study Planner',calendar:'My Campus Calendar',marketplace:'Student Marketplace',lostfound:'Campus Lost & Found',societies:'Campus Society Memberships',notifications:'Campus Notifications',complaints:'Private complaints & tracking',fees:'Fees & payment records',organizer:'Organizer studio',admin:'Campus administration'};
 const requestsFor=(tab,profile)=>{
  const requested={};
  if(['overview','admin'].includes(tab))requested.events='/events?limit=50';

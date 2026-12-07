@@ -132,7 +132,7 @@ export default function AcademicResourcesPage({profile,user,call,act,busy,notesK
     <small>{item.program} · Semester {item.semester}</small>
    </div>
    <h3>{item.title}</h3>
-   <p>{item.description||'Faculty-provided course material.'}</p>
+   {item.description&&<p>{item.description}</p>}
    <div className="wc-resource-meta">
     <b>{item.courseCode}</b>
     <span>{formatSize(item.sizeBytes)}</span>
@@ -140,7 +140,7 @@ export default function AcademicResourcesPage({profile,user,call,act,busy,notesK
    <small className="wc-resource-filename">{item.fileName}</small>
    <div className="wc-resource-actions">
     {item.status==='published'&&<button type="button" className="wc-primary"
-      disabled={downloading===item.id} onClick={()=>openFile(item)}>
+      disabled={downloading!==null} onClick={()=>openFile(item)}>
       {downloading===item.id?'Downloading…':'Download PDF'}
     </button>}
     {notesKey&&item.status==='published'&&<button type="button" className="wc-outline"
@@ -153,12 +153,8 @@ export default function AcademicResourcesPage({profile,user,call,act,busy,notesK
    </div>
   </article>)}
  </div>;
- return <div className="wc-stack">
-  <section className="wc-panel">
-   <div className="wc-head"><div><span className="wc-kicker">CAMPUS LEARNING LIBRARY</span>
-    <h2>Academic Resources</h2>
-    <p>Find notes and course PDFs published by verified Faculty. Downloads require an authenticated university account.</p>
-   </div><span className="wc-tag blue">{showSaved?savedIds.length:resources.length} {showSaved?'saved':'PDF(s)'}</span></div>
+ return <div className="wc-stack daybook-resources">
+  <section className="wc-panel resource-library" aria-label="Course PDF library">
    {notesKey&&<div className="wc-resource-actions wc-resource-view-switch" role="group" aria-label="Notes view">
     <button type="button" className="wc-outline" aria-pressed={!showSaved} onClick={()=>setShowSaved(false)}>All notes</button>
     <button type="button" className="wc-outline" aria-pressed={showSaved} onClick={openSaved}>Saved notes ({savedIds.length})</button>
@@ -170,8 +166,11 @@ export default function AcademicResourcesPage({profile,user,call,act,busy,notesK
      try { const query=cleanResourceSearch(filter);setSelectedFilter(query);load(query); }
      catch(err){setError(err.message); }
    }}>
-    <label>Search notes<input type="search" value={filter.q} maxLength={64} placeholder="Operating systems, CSC494…" 
+    <label>Search notes<input type="search" value={filter.q} maxLength={64} placeholder="Search course PDFs…"
      onChange={e=>setFilter(s=>({...s,q:e.target.value}))}/></label>
+    <button className="wc-primary" type="submit">Search</button>
+    <button type="button" className="wc-outline" onClick={()=>{setFilter({program:'',semester:'',courseCode:'',q:''});setSelectedFilter({});load({});}}>Clear</button>
+    <details className="resource-advanced"><summary>Course filters</summary><div>
     <label>Program<input value={filter.program} maxLength={24} placeholder="BSE"
      onChange={e=>setFilter(s=>({...s,program:e.target.value}))}/></label>
     <label>Semester<select value={filter.semester} onChange={e=>setFilter(s=>({...s,semester:e.target.value}))}>
@@ -179,8 +178,7 @@ export default function AcademicResourcesPage({profile,user,call,act,busy,notesK
     </select></label>
     <label>Course code<input value={filter.courseCode} maxLength={24}
      placeholder="CSC494" onChange={e=>setFilter(s=>({...s,courseCode:e.target.value}))}/></label>
-    <button className="wc-primary" type="submit">Search</button>
-    <button type="button" className="wc-outline" onClick={()=>{setFilter({program:'',semester:'',courseCode:'',q:''});setSelectedFilter({});load({});}}>Clear</button>
+    </div></details>
    </form>
    {loading?<p className="wc-resource-muted">Loading course resources…</p>:
     resources.length?<div className="wc-resource-courses">

@@ -76,7 +76,7 @@ export function pagination(query){
  return {page,limit,skip:(page-1)*limit};
 }
 export function eventBrowseQuery(query,now=new Date()){
- const allowed=['page','limit','q','when','from','to'];
+ const allowed=['page','limit','q','when','from','to','societyId'];
  if(Object.keys(query).some(key=>!allowed.includes(key)||typeof query[key]!=='string')){
   throw new HttpError(400,'INVALID_EVENT_FILTER','Unsupported event filter');
  }
@@ -87,6 +87,10 @@ export function eventBrowseQuery(query,now=new Date()){
   throw new HttpError(400,'INVALID_EVENT_FILTER','Invalid event search or date filter');
  }
  const filter={};
+ if(query.societyId!==undefined){
+  requireObjectId(query.societyId);
+  filter.societyId=query.societyId;
+ }
  if(query.from!==undefined || query.to!==undefined){
   const midnight=value=>{
    return validDay(value)?Date.parse(value+'T00:00:00+05:00'):NaN;

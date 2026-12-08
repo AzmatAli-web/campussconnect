@@ -14,6 +14,7 @@ const ownPath = '/api/v1/me/event-registrations';
 const event = {
   id, title, description: 'Fixture for browser acceptance testing.',
   venue: 'Fictional auditorium', startsAt: '2099-01-02T10:00:00Z', endsAt: '2099-01-02T11:00:00Z',
+  registrationOpensAt:'2020-01-01T00:00:00Z', registrationClosesAt:'2099-01-02T09:00:00Z',
   status: 'published', capacity: 3, registrationOpen: true,
 };
 const names = {a: 'Fixture Student A', b: 'Fixture Student B'};
@@ -174,6 +175,9 @@ test('real React workspace: two students share event counts, never receipts or r
           {...primary, id: 'class-wed-' + section, dayOfWeek: 3, courseTitle: 'Wednesday lecture'}
         ]);
       }
+      if(method==='POST' && receipts.has(actor) && path===ownPath+'/'+receipts.get(actor).id+'/ticket'){
+        return send(route,{image:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',expiresAt:'2099-01-02T10:30:00Z'});
+      }
       if (method === 'GET' && path === ownPath && actor !== 'organizer') {
         const receipt = receipts.get(actor);
         if (!url.searchParams.has('includeEvent')) return send(route, receipt ? [receipt] : []);
@@ -239,7 +243,7 @@ test('real React workspace: two students share event counts, never receipts or r
     assert.ok(!content.includes(names[other]) && !content.includes(email(other)));
   }
   async function ownRegistration(page) {
-    await navigate(page, /My registrations/);
+    await page.getByRole('button',{name:'My tickets',exact:true}).click();
     await page.getByRole('heading', {name: 'My confirmed registrations'}).waitFor();
     // Check the expected row and count in one DOM snapshot after the tab's async load.
     await page.waitForFunction(expected => {
@@ -257,6 +261,7 @@ test('real React workspace: two students share event counts, never receipts or r
   assert.equal(await a.getByText('found-report',{exact:true}).count(),0);
   await navigate(a, /Explore events/);
   await seats(a, 0);
+  await card(a).getByText('Registration window',{exact:true}).waitFor();
   const [download] = await Promise.all([
     a.waitForEvent('download', {timeout: 10_000}),
     card(a).getByRole('button', {name: 'Add to calendar', exact: true}).click(),
@@ -300,6 +305,8 @@ test('real React workspace: two students share event counts, never receipts or r
   await seats(b, 2);
   await studentView(b, 'a');
   await ownRegistration(b);
+  await b.getByRole('button',{name:'Show QR ticket'}).click();
+  await b.getByRole('img',{name:'Your private event check-in ticket'}).waitFor();
 
   await a.getByRole('button', {name: /Refresh/}).click();
   await seats(a, 2);

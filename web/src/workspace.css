@@ -83,3 +83,12 @@
   .wc-hero-overview > div:first-child { max-width: 73%; }
   .wc-hero-overview .campus-arcade { width: 24%; }
 }
+
+.daybook-events.wc-panel { background: #f8faf4; }
+.daybook-events .wc-head, .daybook-events .wc-event-band { flex-wrap: wrap; gap: 10px; }
+.daybook-events .wc-event { background: #fffdf7; min-width: 0; overflow-wrap: anywhere; }
+.daybook-events .wc-event-band { background: #f5eacf; color: #453a25; }
+.daybook-events .wc-event-window { display: grid; gap: 4px; margin: 14px 0; color: #375545; font-size: .85rem; }
+.daybook-events .wc-private-ticket { margin-top: 10px; }
+.wc-private-ticket img { display: block; max-width: 100%; height: auto; margin-top: 12px; }
+.daybook-events button { min-height: 44px; }

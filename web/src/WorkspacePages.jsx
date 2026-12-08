@@ -20,6 +20,10 @@ function EventCard({event,registrations=[],profile,busy,register,retrying,showRo
  const open=event.registrationOpen===true&&!full&&event.status==='published';
  return <article className="wc-event"><div className="wc-event-band"><span>◷ {formatDate(event.startsAt)}</span><Tag kind={own?'good':full?'warn':open?'good':'neutral'}>{own?'Registered':full?'Full':open?'Open':unavailableRegistrationLabel(event)}</Tag></div>
   <div className="wc-event-details"><h3>{event.title}</h3><p>{event.description}</p><div className="wc-event-venue">⌖ {event.venue}</div>
+   {!privateView&&event.registrationOpensAt&&event.registrationClosesAt&&<div className="wc-event-window">
+    <strong>Registration window</strong>
+    <span>{formatDate(event.registrationOpensAt)} – {formatDate(event.registrationClosesAt)}</span>
+   </div>}
    <div className="wc-seats"><span>{event.confirmedCount}/{event.capacity} confirmed</span><span>{Math.max(0,event.capacity-event.confirmedCount)} seats left</span></div>
    <div className="wc-capacity"><div style={{width:Math.min(100,event.capacity?(event.confirmedCount/event.capacity)*100:0)+'%'}}/></div>
    <div className="wc-event-actions">
@@ -44,7 +48,7 @@ export function Overview({data,profile,choose}){
  </div></>;
 }
 const pageSize=12;
-export function Events({data,profile,user,busy,register,registrationRetry,revision}){
+export function Events({data,profile,user,busy,register,registrationRetry,revision,choose}){
  const [input,setInput]=useState('');
  const [search,setSearch]=useState('');
  const [when,setWhen]=useState('upcoming');
@@ -72,10 +76,12 @@ export function Events({data,profile,user,busy,register,registrationRetry,revisi
    .catch(()=>{if(active)setResult({key,error:true});});
   return()=>{active=false;};
  },[key,user]);
- return <section className="wc-panel"><Head tag="CAMPUS CALENDAR" title="Published events"
-  detail="Search by title or venue. Other students’ names and registrations are private."/>
+ return <section className="wc-panel daybook-events"><div className="wc-head">
+  <h2>Published events</h2>
+  {hasRole(profile,'student')&&<button className="wc-outline" type="button" onClick={()=>choose('registrations')}>My tickets</button>}
+  </div>
   <form className="wc-resource-filter" onSubmit={e=>{e.preventDefault();setSearch(input.trim());setPage(1);reload();}}>
-   <label>Search events<input value={input} onChange={e=>setInput(e.target.value)} maxLength={80} placeholder="Workshop or auditorium"/></label>
+   <label>Search events<input value={input} onChange={e=>setInput(e.target.value)} maxLength={80} type="search" placeholder="Search by title or venue"/></label>
    <label>Event timing<select value={when} onChange={e=>{setWhen(e.target.value);setPage(1);}}>
     <option value="upcoming">Upcoming and in progress</option><option value="past">Past</option><option value="all">All published events</option>
    </select></label>
@@ -102,7 +108,7 @@ function Ticket({id,user}){
   try{setImage(await callApi('/me/event-registrations/'+id+'/ticket',user,{method:'POST'}));}
   catch(err){setError(err.message);}finally{setBusy(false);}
  }
- return <div><button disabled={busy} onClick={issue}>{image?'Refresh QR ticket':'Show QR ticket'}</button>
+ return <div className="wc-private-ticket"><button type="button" className="wc-primary" disabled={busy} onClick={issue}>{image?'Refresh QR ticket':'Show QR ticket'}</button>
   {image&&<div><img width="200" alt="Your private event check-in ticket" src={image.image}/>
    <small>Valid until {formatDate(image.expiresAt)}</small></div>}{error&&<p role="alert">{error}</p>}</div>;
 }
@@ -150,9 +156,9 @@ export function Registrations({user,choose,revision}){
    .catch(()=>{if(active)setResult({key,error:true});});
   return()=>{active=false;};
  },[key,user]);
- return <section className="wc-panel">
-  <Head tag="PRIVATE REGISTRATION HISTORY" title="My confirmed registrations"
-   detail="Your own confirmations, including past events and events cancelled by the campus."/>
+ return <section className="wc-panel daybook-events">
+  <Head tag="MY TICKETS" title="My confirmed registrations"
+   detail="Open a confirmed event’s QR ticket for check-in." right={<button type="button" className="wc-outline" onClick={()=>choose('events')}>Browse events</button>}/>
   {!current?<p role="status">Loading registrations…</p>:current.error?
    <p role="alert">Could not load registrations. <button type="button" className="wc-outline" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>:
    current.rows.length?<>
@@ -179,7 +185,6 @@ export function Registrations({user,choose,revision}){
      <button type="button" className="wc-outline" disabled={page*pageSize>=current.total} onClick={()=>setPage(p=>p+1)}>Next</button>
     </nav>
    </>:<Empty title="Nothing registered yet" detail="Browse events and register during an open registration window."/>}
-  <button type="button" className="wc-outline" onClick={()=>choose('events')}>Browse events ↗</button>
  </section>;
 }
 const announcementScopes={all:'All notices',university:'University',department:'My department',society:'My societies'};

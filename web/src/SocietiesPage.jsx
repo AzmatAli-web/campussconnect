@@ -36,9 +36,25 @@ function PageControls({label,page,total,onChange}){
  </nav>;
 }
 
+function SocietyEvents({society,call,revision}){
+ const [page,setPage]=useState(1);
+ const params=new URLSearchParams({societyId:society.id,when:'upcoming',page,limit:PAGE_SIZE});
+ const events=useSocietyPage('/events?'+params,call,revision);
+ return <section className="society-events" aria-label={'Upcoming events for '+society.name}>
+  <h4>Upcoming events</h4>
+  {events.loading?<p role="status">Loading events…</p>:events.error?
+   <div><p role="alert">{events.error}</p><button className="wc-outline" onClick={events.reload}>Retry events</button></div>:
+   events.rows.length?<ul>{events.rows.map(event=><li key={event.id}>
+    <strong>{event.title}</strong><small>{formatDate(event.startsAt)} · {event.venue}</small>
+   </li>)}</ul>:<p>No upcoming events on this page.</p>}
+  <PageControls label={'Event pages for '+society.name} page={page} total={events.total} onChange={setPage}/>
+ </section>;
+}
+
 export default function SocietiesPage({profile,call,act,busy,revision}){
  const student=hasRole(profile,'student'),manager=hasRole(profile,'societyManager');
  const [query,setQuery]=useState(''),[browse,setBrowse]=useState({q:'',page:1});
+ const [eventSociety,setEventSociety]=useState(null);
  const [historyPage,setHistoryPage]=useState(1);
  const directoryParams=new URLSearchParams({page:browse.page,limit:PAGE_SIZE});
  if(browse.q)directoryParams.set('q',browse.q);
@@ -76,9 +92,9 @@ export default function SocietiesPage({profile,call,act,busy,revision}){
  }
  return <div className="wc-stack wc-societies">
   <section className="wc-panel">
-   <div className="wc-head"><div><span className="wc-kicker">CAMPUS COMMUNITY</span>
-    <h2>Societies & membership</h2>
-    <p>Find university-approved societies and request membership. Managers must review each request. Joining never grants administrative or publishing permissions.</p>
+   <div className="wc-head"><div>
+    <h2>Find a society</h2>
+    <p>Browse campus societies and their events. Society managers review membership requests.</p>
    </div></div>
    <form className="wc-society-search" onSubmit={event=>{
     event.preventDefault();setBrowse({q:query.trim(),page:1});
@@ -99,7 +115,6 @@ export default function SocietiesPage({profile,call,act,busy,revision}){
       const m=s.membership;
       const mayRequest=!m||['rejected','cancelled','left'].includes(m.status);
       return <article key={s.id} className="wc-society-card">
-       <span className="wc-kicker">VERIFIED UNIVERSITY SOCIETY</span>
        <h3>{s.name}</h3><p>{s.description}</p>{s.contactEmail&&<p>Contact: {s.contactEmail}</p>}
        {m&&<p className="wc-society-status">Your status: <strong>{statuses[m.status]||m.status}</strong></p>}
        {student&&<div className="wc-society-actions">
@@ -109,6 +124,9 @@ export default function SocietiesPage({profile,call,act,busy,revision}){
          disabled={busy} onClick={()=>withdraw(m)}>
          {m.status==='active'?'Leave society':'Cancel request'}</button>}
        </div>}
+       <button type="button" className="wc-link society-events-toggle" aria-expanded={eventSociety===s.id}
+        onClick={()=>setEventSociety(eventSociety===s.id?null:s.id)}>{eventSociety===s.id?'Hide events':'Upcoming events'}</button>
+       {eventSociety===s.id&&<SocietyEvents society={s} call={call} revision={revision}/>}
       </article>;
      })}
     </div>:<div className="wc-empty"><h3>{browse.page>1?'No societies on this page':

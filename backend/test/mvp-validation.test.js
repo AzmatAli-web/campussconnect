@@ -95,3 +95,9 @@ test('validate the original civil date before converting its timezone',()=>{
  }
  assert.equal(dateField('2028-02-29T00:30+05:00','start').toISOString(),'2028-02-28T19:30:00.000Z');
 });
+
+test('event discovery scopes the query to a valid society',()=>{
+ const societyId='6ae43793f5a4a7f228330ca7';
+ assert.equal(eventBrowseQuery({societyId,when:'upcoming'}).filter.societyId,societyId);
+ assert.throws(()=>eventBrowseQuery({societyId:'missing'}));
+});

@@ -22,3 +22,15 @@
 .wc-society-membertop strong,.wc-society-membertop small{display:block;overflow-wrap:anywhere}
 .wc-society-membertop small{color:#8097a5;font-size:11px;margin-top:5px}
 @media(max-width:540px){.wc-society-history-item{display:grid}.wc-societies .wc-society-grid,.wc-society-queue{grid-template-columns:minmax(0,1fr)}.wc-society-search label{flex-basis:100%}}
+
+.wc-societies .wc-panel { background: #f8faf4; border-color: #d4dfce; }
+.wc-societies .wc-primary { background: #123f34; color: white; }
+.wc-societies .wc-society-card { background: #e7ede0; border-color: #ced9cb; }
+.wc-society-card h3 { color: #173c32; font-size: 1.3rem; margin-top: 0; overflow-wrap: anywhere; }
+.wc-society-card p { color: #496153; }
+.wc-society-card .society-events-toggle { min-height: 44px; color: #173c32; }
+.society-events { background: #f5eacf; padding: 14px; border-radius: 10px; color: #453a25; }
+.society-events h4 { margin: 0; }
+.society-events ul { margin: 0; padding: 0; list-style: none; }
+.society-events li { padding-top: 12px; overflow-wrap: anywhere; }
+.society-events small { display: block; margin-top: 4px; }

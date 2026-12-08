@@ -99,6 +99,11 @@ test('real React workspace: two students share event counts, never receipts or r
             : [{...sample,id:'range-last',title:'Calendar page two'},...['a','b'].map(id=>({
                 ...sample,id,title:'Tuesday '+id,startsAt:nextDay+'T12:00:00Z',endsAt:nextDay+'T13:00:00Z'}))]);
         }
+        if(url.searchParams.has('societyId')){
+          assert.equal(url.searchParams.get('societyId'),'robotics-13');
+          assert.equal(when,'upcoming');
+          return send(route,[{...row(),title:'Robotics workshop'}]);
+        }
         if (!when) return send(route, [row()]);
         const historic = {...row(), id: '000000000000000000000081', title: 'Past science fair',
           startsAt: '2000-01-01T10:00:00Z', endsAt: '2000-01-01T11:00:00Z', registrationOpen: false};
@@ -323,6 +328,9 @@ test('real React workspace: two students share event counts, never receipts or r
   await a.getByRole('navigation', {name: 'Society directory pages'}).getByRole('button', {name: 'Next'}).click();
   await a.getByText('Page 2 of 2', {exact: true}).waitFor();
   const society13 = a.locator('article').filter({has: a.getByRole('heading', {name: 'Robotics society 13', exact: true})});
+  await society13.getByRole('button',{name:'Upcoming events'}).click();
+  await society13.getByText('Robotics workshop',{exact:true}).waitFor();
+  await society13.getByRole('button',{name:'Hide events'}).click();
   await society13.getByRole('button', {name: 'Request to join'}).click();
   await society13.getByText('Awaiting review', {exact: true}).waitFor();
   assert.equal(await findSocieties.inputValue(), 'robotics');

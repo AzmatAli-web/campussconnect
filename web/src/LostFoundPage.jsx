@@ -66,6 +66,7 @@ export default function LostFoundPage({profile,call,act,busy}){
  const [feed,setFeed]=useState([]),[mine,setMine]=useState([]),[loading,setLoading]=useState(true);
  const [error,setError]=useState('');
  const [filters,setFilters]=useState({q:'',kind:'',category:''});
+ const [view,setView]=useState('browse');
  const [form,setForm]=useState(empty),[editId,setEditId]=useState(null);
  const [moderating,setModerating]=useState(null),[reason,setReason]=useState('');
  async function load(terms=filters){
@@ -89,7 +90,7 @@ export default function LostFoundPage({profile,call,act,busy}){
   setForm({kind:item.kind,title:item.title,description:item.description,
    category:item.category,locationText:item.locationText,
    contactPreference:item.contactPreference,occurredAt:''});
-  setError('Edit the report in the form below.');
+  setView('report');
  }
  async function publish(e){
   e.preventDefault();
@@ -103,7 +104,7 @@ export default function LostFoundPage({profile,call,act,busy}){
     }):
     call('/lost-found-items',{method:'POST',body:data}),
    editId?'Report updated.':'Report published to your verified campus.');
-  if(ok){setForm(empty);setEditId(null);await load();}
+  if(ok){setForm(empty);setEditId(null);setView('mine');await load();}
  }
  async function resolve(item){
   const ok=await act(()=>call('/lost-found-items/'+item.id,{
@@ -123,12 +124,15 @@ export default function LostFoundPage({profile,call,act,busy}){
   admin={admin} busy={busy} contact={contact}
   edit={populate} resolve={resolve} remove={setModerating}/>);
  return <div className="wc-stack wc-lost">
-  <section className="wc-panel">
-   <Heading tag="CAMPUS SERVICE" title="Lost & Found"
-    detail="Search open campus reports. Contact is handled through the university helpdesk or administration. No student phone numbers or private emails are shared."/>
-   {error&&<p role="alert" className="wc-lost-error">{error}</p>}
+  {student&&<div className="lost-navigation" role="group" aria-label="Lost and found tools">
+   <button type="button" aria-pressed={view==='browse'} onClick={()=>setView('browse')}>Browse reports</button>
+   <button type="button" aria-pressed={view==='mine'} onClick={()=>setView('mine')}>My reports</button>
+   <button type="button" aria-pressed={view==='report'} onClick={()=>setView('report')}>{editId?'Edit my report':'Report an item'}</button>
+  </div>}
+  {error&&<p role="alert" className="wc-lost-error">{error}</p>}
+  {view==='browse'&&<section className="wc-panel" aria-label="Browse reports">
    <form className="wc-lost-search" onSubmit={e=>{e.preventDefault();load(filters);}}>
-    <label>Search<input maxLength={60} placeholder="USB, wallet, ID card, classroom..."
+    <label>Search<input maxLength={60} type="search" placeholder="Search reports…"
      value={filters.q} onChange={e=>setFilters(s=>({...s,q:e.target.value}))}/></label>
     <label>Type<select value={filters.kind} onChange={e=>setFilters(s=>({...s,kind:e.target.value}))}>
      <option value="">Lost & found</option>{kinds.map(k=><option key={k} value={k}>{k}</option>)}
@@ -144,8 +148,8 @@ export default function LostFoundPage({profile,call,act,busy}){
     feed.length?<div className="wc-lost-grid">{cards(feed,false)}</div>:
     <div className="wc-empty"><h3>No open lost/found reports</h3>
      <p>Try another search. Only open, university-scoped reports appear here.</p></div>}
-  </section>
-  {student&&<section className="wc-panel">
+  </section>}
+  {student&&view==='report'&&<section className="wc-panel">
    <Heading tag="STUDENT REPORTER" title={editId?'Edit my report':'Report lost or found item'}
     detail="Provide a location and useful description, but do not include registration numbers, private contact details or ID card photos."/>
    <form className="wc-form wc-lost-form" onSubmit={publish}>
@@ -173,11 +177,11 @@ export default function LostFoundPage({profile,call,act,busy}){
     <div className="wc-lost-actions"><button className="wc-primary" disabled={busy}>
      {editId?'Save changes':'Publish report immediately'}</button>
      {editId&&<button className="wc-outline" type="button"
-      onClick={()=>{setEditId(null);setForm(empty);}}>Cancel</button>}
+      onClick={()=>{setEditId(null);setForm(empty);setView('mine');}}>Cancel</button>}
     </div>
    </form>
   </section>}
-  {student&&<section className="wc-panel">
+  {student&&view==='mine'&&<section className="wc-panel">
    <Heading tag="PRIVATE ACCOUNT HISTORY" title="My lost/found reports"
     detail="Review your open and resolved reports. Resolved items are removed from public search."/>
    {mine.length?<div className="wc-lost-grid">{cards(mine,true)}</div>:

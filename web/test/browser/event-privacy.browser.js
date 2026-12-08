@@ -76,6 +76,10 @@ test('real React workspace: two students share event counts, never receipts or r
       const method = req.method();
       traffic.push({actor, path, method});
       if (req.headers().authorization !== 'Bearer fixture-' + actor) return deny(route, 'wrong fixture persona');
+      if(method==='POST' && path==='/api/v1/lost-found-items'){
+        assert.equal(req.postDataJSON().title,'Blue bottle');
+        return send(route,{id:'bottle'});
+      }
       if(method==='GET' && path==='/api/v1/lost-found-items')return send(route,[]);
       if(method==='GET' && path==='/api/v1/me/lost-found-items')return send(route,[{
         id:'my-report',title:'Lost USB stick',kind:'lost',status:'open',category:'electronics',
@@ -245,6 +249,16 @@ test('real React workspace: two students share event counts, never receipts or r
 
   const a = await pageFor('a');
   await navigate(a, /Lost & Found/i);
+  await checkReflow(a,390);
+  await a.getByRole('button',{name:'Report an item'}).click();
+  await a.getByLabel('Item name').fill('Blue bottle');
+  await a.getByLabel('Description',{exact:true}).fill('A blue water bottle with a metal lid.');
+  await a.getByLabel('Last seen / found location').fill('Library');
+  await a.getByRole('button',{name:'Publish report immediately'}).click();
+  await a.getByRole('heading',{name:'My lost/found reports'}).waitFor();
+  await a.getByRole('button',{name:'Edit',exact:true}).click();
+  await a.getByRole('heading',{name:'Edit my report'}).waitFor();
+  await a.getByRole('button',{name:'Cancel',exact:true}).click();
   await a.getByRole('button',{name:'View possible matches'}).click();
   await a.getByText('Found USB drive',{exact:true}).waitFor();
   await a.getByText('Item name: usb',{exact:true}).waitFor();

@@ -13,3 +13,21 @@
 .wc-lost-form{max-width:780px}.wc-lost-actions{justify-content:flex-start;margin-top:12px}
 @media(max-width:980px){.wc-lost .wc-lost-search{grid-template-columns:1fr 1fr}.wc-lost-search button{width:100%}}
 @media(max-width:540px){.wc-lost .wc-lost-search{grid-template-columns:1fr}.wc-lost-grid{grid-template-columns:1fr}}
+
+.wc-lost .wc-panel { background: #f8faf4; border-color: #d4dfce; }
+.wc-lost .wc-lost-item { background: #e7ede0; border-color: #ced9cb; overflow-wrap: anywhere; }
+.wc-lost .wc-lost-item h3 { color: #173c32; }
+.wc-lost .wc-lost-item p, .wc-lost-details { color: #496153; }
+.wc-lost .wc-primary, .lost-navigation button[aria-pressed=true] { background: #123f34; color: white; }
+.lost-navigation { display: flex; flex-wrap: wrap; gap: 8px; }
+.lost-navigation button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #c6d4c0;
+  border-radius: 9px;
+  background: #e7ede0;
+  color: #173c32;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}

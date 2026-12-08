@@ -1,0 +1,12 @@
+.daybook-notices.wc-panel { background: #f8faf4; color: #173c32; }
+.notice-audiences { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.daybook-notices button { min-height: 44px; }
+.notice-audiences button[aria-pressed=true] { background: #123f34; color: white; border-color: #123f34; }
+.daybook-notices .wc-resource-filter label { max-width: 38rem; flex-basis: 14rem; }
+.daybook-notices .wc-notice-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.daybook-notices .wc-announcement { background: #e7ede0; border-color: #ced9cb; padding: clamp(16px,3vw,28px); }
+.daybook-notices .wc-announcement > div { flex-wrap: wrap; gap: 8px; }
+.daybook-notices .wc-announcement time { font-size: .8rem; color: #496153; }
+.daybook-notices .wc-announcement h3 { color: #173c32; font-size: 1.25rem; overflow-wrap: anywhere; }
+.daybook-notices .wc-announcement p { max-width: 75ch; color: #374e40; font-size: .95rem; }
+.daybook-notices .wc-tag.blue { color: #173c32; background: #d7f498; }

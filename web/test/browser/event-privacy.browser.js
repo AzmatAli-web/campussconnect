@@ -443,14 +443,18 @@ test('real React workspace: two students share event counts, never receipts or r
 
   await navigate(a, /Announcements/);
   await a.getByRole('heading', {name: 'Exam schedule'}).waitFor();
-  await a.getByLabel('Audience', {exact: true}).selectOption('department');
+  const audiences=a.getByRole('group',{name:'Filter by audience'});
+  await checkReflow(a,320);
+  await audiences.getByRole('button',{name:'My department'}).click();
+  assert.equal(await audiences.getByRole('button',{name:'My department'}).getAttribute('aria-pressed'),'true');
+  await a.getByText('Fictional exam announcement',{exact:true}).waitFor();
   await a.getByLabel('Search announcements').fill('exam');
   await a.getByRole('button', {name: 'Search', exact: true}).click();
   const announcementPages = a.getByRole('navigation', {name: 'Announcement pages'});
   await announcementPages.getByRole('button', {name: 'Next', exact: true}).click();
   await a.getByRole('heading', {name: 'Second page exam notice'}).waitFor();
   await announcementPages.getByText(/Page 2 of 2/).waitFor();
-  await a.getByLabel('Audience', {exact: true}).selectOption('society');
+  await audiences.getByRole('button',{name:'My societies'}).click();
   await a.getByRole('heading', {name: 'No matching announcements'}).waitFor();
   await a.getByRole('button', {name: 'Clear filters'}).click();
   await a.getByRole('heading', {name: 'Exam schedule'}).waitFor();

@@ -1,3 +1,4 @@
+import "./announcements.css";
 import React,{useEffect,useState} from 'react';
 import {callApi} from './api.js';
 import {canExportEvent,downloadEventCalendar} from './event-calendar.js';
@@ -211,13 +212,14 @@ export function Announcements({user,revision}){
    .catch(()=>{if(active)setResult({key,error:true});});
   return()=>{active=false;};
  },[key,user]);
- return <section className="wc-panel">
-  <Head tag="OFFICIAL UPDATES" title="Campus announcements" detail="Search by title or message, or filter by audience. You only see notices you have access to."/>
+ return <section className="wc-panel daybook-notices" aria-label="Campus noticeboard">
+  <div className="notice-audiences" role="group" aria-label="Filter by audience">
+   {Object.entries(announcementScopes).map(([value,label])=>
+    <button key={value} type="button" className="wc-outline" aria-pressed={scope===value}
+     onClick={()=>{setScope(value);setPage(1);}}>{label}</button>)}
+  </div>
   <form className="wc-resource-filter" onSubmit={e=>{e.preventDefault();setSearch(input.trim());setPage(1);reload();}}>
-   <label>Search announcements<input value={input} onChange={e=>setInput(e.target.value)} maxLength={80} placeholder="Exam schedule or orientation"/></label>
-   <label>Audience<select aria-label="Audience" value={scope} onChange={e=>{setScope(e.target.value);setPage(1);}}>
-    {Object.entries(announcementScopes).map(([value,label])=><option value={value} key={value}>{label}</option>)}
-   </select></label>
+   <label>Search announcements<input type="search" value={input} onChange={e=>setInput(e.target.value)} maxLength={80} placeholder="Exam schedule or orientation"/></label>
    <button className="wc-primary" type="submit">Search</button>
    <button className="wc-outline" type="button" onClick={()=>{setInput('');setSearch('');setScope('all');setPage(1);reload();}}>Clear filters</button>
   </form>
@@ -225,12 +227,12 @@ export function Announcements({user,revision}){
    <p role="alert">Could not load announcements. <button type="button" className="wc-outline" onClick={reload}>Retry</button></p>:
    current.notes.length?<>
     <div className="wc-notice-grid">{current.notes.map(a=><article className="wc-announcement" key={a.id}>
-     <div><Tag kind="blue">{a.scope==='department'?'Department':a.scope==='society'?'Society':'University'}</Tag><small>{formatDate(a.publishedAt)}</small></div>
+     <div><Tag kind="blue">{a.scope==='department'?'Department':a.scope==='society'?'Society':'University'}</Tag><time dateTime={a.publishedAt}>{formatDate(a.publishedAt)}</time></div>
      <h3>{a.title}</h3><p>{a.body}</p>
     </article>)}</div>
     <nav className="wc-event-pagination" aria-label="Announcement pages">
      <button type="button" className="wc-outline" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button>
-     <span role="status">Page {page} of {Math.max(1,Math.ceil(current.total/pageSize))} · {current.total} notices</span>
+     <span role="status">Page {page} of {Math.max(1,Math.ceil(current.total/pageSize))} · {current.total} {current.total===1?'notice':'notices'}</span>
      <button type="button" className="wc-outline" disabled={page*pageSize>=current.total} onClick={()=>setPage(p=>p+1)}>Next</button>
     </nav>
    </>:<Empty title="No matching announcements" detail="Try another search or change the audience filter."/>}

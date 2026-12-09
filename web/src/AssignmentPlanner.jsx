@@ -13,6 +13,7 @@ export default function AssignmentPlanner({storageKey}) {
  const [filter,setFilter] = useState('open'),[error,setError] = useState(''),[message,setMessage] = useState('');
  const [today,setToday] = useState(todayAtCampus);
  const titleInput = useRef(null), listHeading = useRef(null);
+ const priorityId = React.useId();
  useEffect(()=>{
   const updateDate = ()=>setToday(todayAtCampus());
   const sync = event=>{
@@ -131,7 +132,7 @@ export default function AssignmentPlanner({storageKey}) {
      <label>Due date (PKT)<input type="date" required min={nextCampusDate(today)} max="2099-12-31" value={form.due}
       onChange={event=>setForm({...form,due:event.target.value})}/></label>
     </div>
-    <label>Priority<select value={form.priority} onChange={event=>setForm({...form,priority:event.target.value})}>
+    <label><span id={priorityId}>Priority</span><select aria-labelledby={priorityId} value={form.priority} onChange={event=>setForm({...form,priority:event.target.value})}>
      <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
     </select></label>
     <div className="wc-planner-actions">

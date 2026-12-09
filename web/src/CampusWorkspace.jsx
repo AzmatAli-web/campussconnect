@@ -39,6 +39,7 @@ const AuthenticatorSetup=lazy(()=>import('./AuthenticatorSetup.jsx'));
 const titles={assistant:'Campus assistant',messages:'Private messages',profile:'My profile',overview:'Your campus at a glance',events:'Explore campus events',registrations:'My registrations',announcements:'Campus announcements',timetable:'Official academic timetable',resources:'Academic resources',assignments:'Assignment Tracker',study:'Weekly Study Planner',calendar:'My Campus Calendar',marketplace:'Student Marketplace',lostfound:'Campus Lost & Found',societies:'Campus Society Memberships',notifications:'Campus Notifications',complaints:'Private complaints & tracking',fees:'Fees & payment records',organizer:'Organizer studio',admin:'Campus administration'};
 const requestsFor=(tab,profile)=>{
  const requested={};
+ if(tab==='overview'&&hasRole(profile,'student'))return requested;
  if(['overview','admin'].includes(tab))requested.events='/events?limit=50';
  if(tab==='overview')requested.announcements='/announcements?limit=50';
  if(hasRole(profile,'student')&&['overview','events'].includes(tab))requested.registrations='/me/event-registrations?limit=100';
@@ -60,6 +61,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
  const [registrationRetry,setRegistrationRetry]=useState({});
  const menuButton=useRef(null),sidebar=useRef(null),pageHeading=useRef(null),focusHeading=useRef(false);
  const activeTab=nav.some(item=>item.id===tab)?tab:'overview';
+ const studentDaybook=activeTab==='overview'&&hasRole(profile,'student');
  const call=useCallback((path,opts)=>callApi(path,user,opts),[user]);
  useEffect(()=>{
   if(profile.status!=='active'){setLoading(false);return;}
@@ -146,7 +148,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
  const page={
   assistant:<CampusAssistant key={profile._id} call={call}/>,
   messages:<MessagesPage key={profile._id} user={user} call={call}/>,
-  overview:hasRole(profile,'student')?<StudentOverview key={assignmentKey??'overview'} assignmentKey={assignmentKey} preferenceKey={timetableKey} {...props}/>:<Overview {...props}/>,
+  overview:hasRole(profile,'student')?<StudentOverview key={assignmentKey??'overview'} headingRef={pageHeading} preferenceKey={timetableKey} {...props}/>:<Overview {...props}/>,
   events:<Events {...props} busy={busy||loading} revision={revision}/>,
   registrations:<Registrations {...props} revision={revision}/>,
   announcements:<Announcements {...props} revision={revision}/>,
@@ -186,9 +188,9 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
    <div className="wc-sidebar-footer"><small>University identity verified</small><div className="wc-account"><span>{profile.fullName?.slice(0,1).toUpperCase()||'U'}</span><div><strong>{profile.fullName}</strong><small>{displayRole(profile)}</small></div></div><button onClick={onSignOut}>↪ Sign out</button></div>
   </aside>
   <div className="wc-main">
-   <header className="wc-topbar"><button type="button" ref={menuButton} className="wc-mobile-menu" aria-label="Campus menu" aria-controls="campus-sidebar" aria-expanded={menu} onClick={()=>menu?closeMenu():setMenu(true)}>☰</button><span>Campus <b>/</b> {nav.find(item=>item.id===activeTab)?.label}</span><div><span className="wc-auth-dot">● Verified session</span><button className="wc-refresh" onClick={()=>setRevision(n=>n+1)}>↻ Refresh</button></div></header>
+   <header className="wc-topbar"><button type="button" ref={menuButton} className="wc-mobile-menu" aria-label="Campus menu" aria-controls="campus-sidebar" aria-expanded={menu} onClick={()=>menu?closeMenu():setMenu(true)}>Menu</button><span>Campus <b>/</b> {nav.find(item=>item.id===activeTab)?.label}</span><div><span className="wc-auth-dot">● Verified session</span><button className="wc-refresh" onClick={()=>setRevision(n=>n+1)}>↻ Refresh</button></div></header>
    <main className="wc-content">
-    <div className={'wc-hero'+(activeTab==='overview'?' wc-hero-overview':'')}><div><h1 key={activeTab} className="campus-enter" ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1>{activeTab==='assignments'&&<p>Keep track of your deadlines and completed work.</p>}</div>{activeTab==='overview'&&<CampusArcade/>}</div>
+    {!studentDaybook&&<div className={'wc-hero'+(activeTab==='overview'?' wc-hero-overview':'')}><div><h1 key={activeTab} className="campus-enter" ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1>{activeTab==='assignments'&&<p>Keep track of your deadlines and completed work.</p>}</div>{activeTab==='overview'&&<CampusArcade/>}</div>}
     {notice&&<div role="status" className={'wc-notice '+notice.kind}><strong>{notice.kind==='success'?'✓':'!'}</strong><p>{notice.text}</p><button aria-label="Dismiss message" onClick={()=>setNotice(null)}>×</button></div>}
     {loading&&!(activeTab==='admin'&&data.users)&&!['events','registrations','announcements','societies','assignments'].includes(activeTab)?<div className="wc-loading"><div/><div/><div/></div>:
      <Suspense fallback={<div role="status" className="wc-loading"><div/><div/><div/></div>}>

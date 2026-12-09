@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
 
-test('public demo connects the three role workflows inside one tab', async t => {
+test('public demo opens the real workspace and isolates visitors from campus services', async t => {
   const server = await createServer({root:fileURLToPath(new URL('../../',import.meta.url)),
     envFile:false,server:{host:'127.0.0.1',port:0,hmr:false}});
   t.after(()=>server.close());
@@ -13,7 +13,7 @@ test('public demo connects the three role workflows inside one tab', async t => 
   const browser=await chromium.launch(process.env.CAMPUS_BROWSER_EXECUTABLE ?
     {executablePath:process.env.CAMPUS_BROWSER_EXECUTABLE} : {});
   t.after(()=>browser.close());
-  const context=await browser.newContext({viewport:{width:390,height:844}});
+  const context=await browser.newContext({viewport:{width:1360,height:844}});
   const unexpected=[];
   await context.route('**/*',route=>{
     const url=new URL(route.request().url());
@@ -24,42 +24,35 @@ test('public demo connects the three role workflows inside one tab', async t => 
     return route.continue();
   });
   const page=await context.newPage();
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('websocket',socket=>{if(new URL(socket.url()).host!==new URL(origin).host || new URL(socket.url()).pathname!=='/')unexpected.push(socket.url());});
   await page.goto(origin);
-  await page.getByRole('link',{name:'Try the portfolio demo'}).click();
-  const button=(name)=>page.getByRole('button',{name});
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await button(/^Society Manager/).click();
-  const entrance=page.locator('.demo-grid');
-  assert.equal(await entrance.evaluate(el=>getComputedStyle(el).animationName),'campus-enter');
-  await page.emulateMedia({reducedMotion:'reduce'});
-  assert.equal(await entrance.evaluate(el=>getComputedStyle(el).animationName),'none');
-  await page.getByLabel('Event title').fill('Design meetup');
-  await page.getByLabel('Venue').fill('Demo Hall');
-  await button('Publish event').click();
-  await button('Switch role').click();
-  await button(/^Student/).click();
-  const meetup=page.getByRole('article').filter({hasText:'Design meetup'});
-  await meetup.getByRole('button',{name:'Register'}).click();
-  assert.ok(await meetup.getByRole('button',{name:'Registered'}).isDisabled());
-  await button('Switch role').click();
-  await button(/^Society Manager/).click();
-  await page.getByText('Attendee roster (1)').click();
-  await page.getByText('Demo Student 1',{exact:true}).waitFor();
-  await button('Switch role').click();
-  await button(/^Faculty/).click();
-  await page.getByLabel('Title',{exact:true}).fill('Lab schedule');
-  await page.getByLabel('Message').fill('Meet in Demo Hall today.');
-  await button('Publish announcement').click();
-  await page.getByRole('heading',{name:'Lab schedule'}).waitFor();
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  const other=await context.newPage();
-  await other.goto(origin+'/?demo=1');
-  await other.getByRole('button',{name:/^Student/}).click();
-  await other.getByRole('heading',{name:'Campus events'}).waitFor();
-  assert.equal(await other.getByText('Design meetup').count(),0);
-  await button('Reset demo').click();
-  await button(/^Student/).click();
-  assert.equal(await page.getByText('Lab schedule').count(),0);
-  assert.equal(await page.getByText('Design meetup').count(),0);
+  await page.getByRole('link',{name:'Explore the full CampusConnect demo'}).click();
+  const nav=page.getByRole('navigation',{name:'Campus workspace'});
+  const visited=new Set();
+  for(const role of ['student','faculty','societyManager','staff','financeOfficer','admin']){
+    await page.getByLabel('View as').selectOption(role);
+    await page.getByRole('heading',{name:'Your campus at a glance'}).waitFor();
+    for(const button of await nav.getByRole('button').all()){
+      const label=await button.innerText();
+      if(visited.has(label))continue;
+      await button.click();
+      await page.locator('main .wc-panel:visible, main form:visible, main section:visible').first().waitFor({timeout:5000});
+      visited.add(label);
+      if(label.includes('Explore events')){
+        await page.getByRole('button',{name:'Register',exact:true}).click();
+        await page.getByRole('button',{name:'✓ Confirmed'}).waitFor();
+      }
+    }
+  }
+  assert.equal(visited.size,20);
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:'Campus menu',exact:true}).click();
+  await nav.getByRole('button',{name:/My profile/}).click();
+  await page.getByLabel('Full name').waitFor();
+  await page.getByRole('link',{name:'Exit demo'}).click();
+  await page.getByRole('link',{name:'Explore the full CampusConnect demo'}).waitFor();
+  assert.deepEqual(errors,[]);
   assert.deepEqual(unexpected,[]);
 });

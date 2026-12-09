@@ -137,7 +137,7 @@ export default function App(){
     <p className="notice">Authentication foundation is ready. Events and other modules will be added later.</p>
     <button className="secondary" onClick={()=>signOut(auth)}>Sign out</button>
    </div>}
-   {!user && <p><a href="?demo=1">Try the portfolio demo</a></p>}
+   {!user && <p><a href="?demo=1">Explore the full CampusConnect demo</a></p>}
   </section>
   <footer>Students must verify their official university email. Faculty, Staff and Admin access requires separate authorization.</footer>
  </main>;

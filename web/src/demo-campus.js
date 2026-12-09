@@ -1,0 +1,101 @@
+export const demoRoles = {
+ student:'Student', faculty:'Faculty', societyManager:'Society Manager',
+ staff:'Staff', financeOfficer:'Finance Officer', admin:'Administrator'
+};
+
+export function createDemoCampus() {
+ const id = () => crypto.randomUUID().replaceAll('-','').slice(0,24);
+ const universityId = 'dddddddddddddddddddddddd';
+ const profiles = Object.fromEntries(Object.keys(demoRoles).map((role,index) => {
+  const uid = 'ddddddddddddddddddddddd' + index;
+  const email = role.toLowerCase()+'@example.test';
+  return [role,{id:uid,_id:uid,universityId,email,emailNormalized:email,fullName:'Demo '+demoRoles[role],
+   activeRoles:[role],status:'active',emailVerified:true,facultyVerificationStatus:role==='faculty'?'verified':null}];
+ }));
+ const group = {term:'Fall 2026',program:'BSE',semester:7,section:'A'};
+ const society = {id:id(),name:'Computing Society',slug:'computing-society',description:'Student workshops and campus projects.',status:'active'};
+ const events = [{id:id(),title:'Campus project showcase',description:'Meet student teams and explore their projects.',
+  venue:'CS Auditorium',capacity:40,confirmedCount:0,registrationOpen:true,status:'published',societyId:society.id,organizerId:profiles.societyManager.id,
+  startsAt:new Date(Date.now()+86400000).toISOString(),endsAt:new Date(Date.now()+93600000).toISOString()}];
+ const notices = [{id:id(),title:'Welcome to CampusConnect',body:'Registration is open for the campus project showcase.',
+  scope:'university',publishedAt:new Date().toISOString()}];
+ const registrations = [];
+ const thread={id:id(),name:'Campus help desk',status:'accepted'};
+ const messages=[{id:id(),body:'Welcome! The campus showcase is in the CS Auditorium.',mine:false,createdAt:new Date().toISOString()}];
+ const handbook={_id:id(),title:'Campus showcase guide',reference:'Demo student handbook',audience:'campus',status:'approved',text:'The campus project showcase takes place in the CS Auditorium. Open Explore events to reserve a seat.'};
+ const readTimes = new Map();
+ const collections = {'/events':events,'/announcements':notices,'/societies':[society],
+  '/timetable/groups':[group],'/timetable/slots':[{...group,id:id(),dayOfWeek:1,startTime:'09:00',endTime:'10:30',
+   courseCode:'CSC322',courseTitle:'Operating Systems Lab',room:'Lab 3',instructorName:'Demo Faculty'}],
+  '/marketplace':[{id:id(),title:'Scientific calculator',description:'Available for collection at the library.',pricePkr:1500,condition:'good',category:'electronics',status:'published'}],
+  '/lost-found-items':[{id:id(),kind:'found',title:'Blue water bottle',description:'Collected after the workshop.',locationText:'CS Auditorium',category:'other',status:'open'}],
+  '/me/fees':[{id:id(),invoiceNo:'DEMO-001',title:'Lab materials',term:group.term,dueDate:new Date(Date.now()+604800000).toISOString().slice(0,10),amountPkr:500,paidPkr:0,outstandingPkr:500,status:'unpaid',studentEmail:profiles.student.email}],
+  '/me/complaints':[{id:id(),category:'facilities',title:'Projector in Lab 3',description:'The display needs a replacement cable.',status:'submitted',createdAt:new Date().toISOString()}], '/admin/knowledge-sources':[handbook],
+  '/admin/users':Object.values(profiles)};
+ function visitor(role) {
+  const userId=profiles[role].id;
+  async function demoRequest(path,{method='GET',body={},includeMeta=false}={}) {
+   const url=new URL(path,'https://campus.example');
+   const route=url.pathname;
+   const params=url.searchParams;
+   if(route==='/me'){
+    if(method==='PATCH')Object.assign(profiles[role],body);
+    return {...profiles[role]};
+   }
+   if(route==='/knowledge-sources/answer'){
+    if(!/showcase|auditorium/i.test(body.question))return {status:'unsupported'};
+    return {answer:handbook.text,citation:{id:handbook._id,title:handbook.title,reference:handbook.reference}};
+   }
+   if(route==='/knowledge-sources/'+handbook._id)return handbook;
+   if(route==='/conversations' && method==='GET')return [thread];
+   if(route==='/conversations/'+thread.id && method==='GET')return thread;
+   if(route==='/conversations/'+thread.id+'/messages'){
+    if(method==='POST')messages.unshift({id:id(),body:body.body,mine:true,createdAt:new Date().toISOString()});
+    return messages;
+   }
+   if(route==='/notifications')return {items:notices.map(n=>({...n,kind:'announcement',createdAt:n.publishedAt,readAt:readTimes.get(userId+n.id)})),hasMore:false,nextCursor:null};
+   if(route.startsWith('/notifications/announcement/') && method==='POST'){
+    const readAt=new Date().toISOString();readTimes.set(userId+route.split('/')[3],readAt);return {readAt};
+   }
+   const roster=route.match(/^\/events\/([^/]+)\/registrations$/);
+   if(roster && method==='POST'){
+    const event=events.find(row=>row.id===roster[1]);
+    if(!event || registrations.some(row=>row.userId===userId&&row.eventId===event.id))throw Error('Already registered or event unavailable.');
+    const row={id:id(),userId,eventId:event.id,event,status:'confirmed',studentName:profiles[role].fullName,universityEmail:profiles[role].email,registeredAt:new Date().toISOString()};
+    registrations.unshift(row);event.confirmedCount++;return row;
+   }
+   const createRoutes={'/events':'/events','/announcements':'/announcements','/admin/societies':'/societies',
+    '/complaints':'/me/complaints','/marketplace':'/marketplace','/lost-found-items':'/lost-found-items',
+    '/admin/knowledge-sources':'/admin/knowledge-sources','/timetable/slots':'/timetable/slots'};
+   if(method==='POST' && createRoutes[route]){
+    const now=new Date().toISOString();
+    const row={id:id(),createdAt:now,publishedAt:now,status:'active',confirmedCount:0,...body,organizerId:userId,ownerId:userId};
+    if(route==='/complaints')row.status='submitted';
+    if(route==='/marketplace')row.status='published';
+    if(route==='/lost-found-items')row.status='open';
+    if(route==='/events'){row.status='published';row.registrationOpen=true;}
+    row._id=row.id;collections[createRoutes[route]].unshift(row);return row;
+   }
+   if(method!=='GET')throw Error('This action requires a signed-in campus account.');
+   let rows=collections[route] || [];
+   if(route==='/me/managed-societies' && role==='societyManager')rows=[society];
+   if(route==='/me/organized-events')rows=events.filter(row=>row.organizerId===userId);
+   if(route==='/me/event-registrations')rows=registrations.filter(row=>row.userId===userId);
+   if(roster)rows=registrations.filter(row=>row.eventId===roster[1]);
+   if(route==='/me/marketplace'||route==='/me/lost-found-items')rows=collections[route.slice(3)].filter(row=>row.ownerId===userId);
+   if(route==='/finance/fees')rows=collections['/me/fees'].filter(row=>row.studentEmail===params.get('studentEmail'));
+   if(route==='/staff/complaints')rows=collections['/me/complaints'];
+   if(route==='/events'&&params.get('when')==='past')rows=rows.filter(row=>Date.parse(row.endsAt)<Date.now());
+   for(const key of ['scope','category','societyId']){
+    if(params.get(key)&&params.get(key)!=='all')rows=rows.filter(row=>row[key]===params.get(key));
+   }
+   const search=params.get('q')?.toLowerCase();
+   if(search)rows=rows.filter(row=>[row.title,row.name,row.venue,row.body].some(value=>value?.toLowerCase().includes(search)));
+   const page=Number(params.get('page'))||1,limit=Number(params.get('limit'))||100;
+   const data=rows.slice((page-1)*limit,page*limit);
+   return includeMeta?{data,meta:{page,limit,total:rows.length}}:data;
+  }
+  return {uid:userId,demoRequest,getIdToken:async()=>{throw Error('File transfers require a signed-in campus account.');}};
+ }
+ return {profiles,visitor};
+}

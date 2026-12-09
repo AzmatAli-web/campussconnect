@@ -14,7 +14,7 @@ function chunkKey(name){
  if(!key)throw new Error('Missing JavaScript chunk: '+name);
  return key;
 }
-const entryKey=chunkKey('index');
+const entryKey=Object.keys(manifest).find(key=>manifest[key].isEntry && key==='index.html');
 const workspaceKey=chunkKey('CampusWorkspace');
 const signInKey=chunkKey('App');
 const demoKey=chunkKey('PortfolioDemo');
@@ -63,7 +63,7 @@ const sizes=files.map(file=>{
  const buffer=readFileSync(join(assets,file));
  return {file,raw:buffer.length,gzip:gzipSync(buffer).length};
 });
-const entry=sizes.filter(x=>/^index-[^/]+\.js$/.test(x.file));
+const entry=sizes.filter(x=>'assets/'+x.file===manifest[entryKey].file);
 if(entry.length!==1){
  console.error('Expected exactly one hashed Vite index entry, found',entry.length);
  process.exitCode=1;

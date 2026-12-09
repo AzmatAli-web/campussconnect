@@ -83,3 +83,9 @@
   .wc-hero-overview > div:first-child { max-width: 73%; }
   .wc-hero-overview .campus-arcade { width: 24%; }
 }
+
+
+.wc-demo-controls{display:flex;align-items:center;gap:.8rem 1.2rem;flex-wrap:wrap;padding:.7rem 1rem;background:#123832;color:white;font:500 .9rem system-ui;}
+.wc-demo-controls label{display:flex;align-items:center;gap:.5rem;color:white;}
+.wc-demo-controls select{width:auto;padding:.35rem;color:#123832;background:white;}
+.wc-demo-controls a{margin-left:auto;color:white;text-decoration:underline;}

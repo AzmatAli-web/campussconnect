@@ -12,6 +12,7 @@ async function readEnvelope(response,fallback){
  return result;
 }
 export async function callApi(path,user,{method='GET',body,headers={},includeMeta=false}={}){
+ if(user.demoRequest)return user.demoRequest(path,{method,body,includeMeta});
  const token=await user.getIdToken();
  let response;
  try{

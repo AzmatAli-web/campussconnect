@@ -58,14 +58,14 @@ function Mailbox({user,call,thread,onOpen,onBack}){
     if(dirty){dirty=false;refresh();}
    }
   }
-  const socket=io(apiOrigin(),{transports:['websocket'],autoConnect:false,
+  const socket=user.demoRequest?null:io(apiOrigin(),{transports:['websocket'],autoConnect:false,
    auth:cb=>user.getIdToken().then(token=>cb({token})).catch(()=>cb({}))});
-  socket.on('connect',refresh).on('inbox:update',refresh);
-  function resume(){if(!document.hidden){if(!socket.connected)socket.connect();refresh();}}
+  socket?.on('connect',refresh).on('inbox:update',refresh);
+  function resume(){if(!document.hidden){if(socket&&!socket.connected)socket.connect();refresh();}}
   document.addEventListener('visibilitychange',resume);
   const timer=setInterval(resume,60000);
   resume();
-  return ()=>{active=false;mounted.current=false;clearInterval(timer);socket.disconnect();
+  return ()=>{active=false;mounted.current=false;clearInterval(timer);socket?.disconnect();
    document.removeEventListener('visibilitychange',resume);};
  },[load,user]);
  async function run(work){

@@ -25,3 +25,24 @@
 .wc-priority-medium{color:#785b11;background:#fff6dd}
 .wc-priority-low{color:#20644d;background:#e8f8ee}
 @media(max-width:600px){.wc-planner-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.wc-planner .wc-deadline-overview {
+  background: #113e33;
+  color: #fff;
+  border-color: #113e33;
+}
+.wc-deadline-overview h2 { color: inherit; }
+.wc-deadline-overview .wc-hint { color: #deebe2; }
+.wc-deadline-overview .wc-planner-stats > div {
+  background: #f5f6ed;
+  border-color: #d4dfd3;
+  color: #183f32;
+}
+.wc-deadline-overview .wc-planner-stats span { color: #3d564b; }
+.wc-planner-card {
+  background: #fafbf6;
+  border-inline-start: 4px solid #63866d;
+}
+.wc-planner-card[data-status="overdue"],
+.wc-planner-card[data-status="today"] { border-inline-start-color: #a46d1b; }
+.wc-planner-card[data-status="completed"] { border-inline-start-color: #a6afa9; }

@@ -457,6 +457,9 @@ test('real React workspace: two students share event counts, never receipts or r
 
   await navigate(a, /Assignment Tracker/);
   await a.getByRole('heading', {name: 'No open assignments'}).waitFor();
+  await a.getByRole('button', {name: 'New assignment'}).click();
+  assert.equal(await a.getByLabel('Assignment title').evaluate(input => input === document.activeElement), true);
+  await a.getByLabel('Priority', {exact: true}).selectOption('high');
   await a.getByLabel('Assignment title').fill('Research outline');
   await a.getByLabel('Course (optional)').fill('CSC494');
   const dueInput = a.getByLabel('Due date (PKT)');
@@ -466,6 +469,7 @@ test('real React workspace: two students share event counts, never receipts or r
   await dueInput.fill(await dueInput.getAttribute('min'));
   await a.getByRole('button', {name: 'Add assignment'}).click();
   const assignment = a.getByRole('article', {name: 'Research outline'});
+  await assignment.getByText('High priority', {exact:false}).waitFor();
   await assignment.getByText('Upcoming', {exact:true}).waitFor();
   await checkReflow(a,320);
   await assignment.getByRole('button', {name: 'Edit', exact:true}).click();

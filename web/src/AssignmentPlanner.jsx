@@ -13,6 +13,7 @@ export default function AssignmentPlanner({storageKey}) {
  const [filter,setFilter] = useState('open'),[error,setError] = useState(''),[message,setMessage] = useState('');
  const [today,setToday] = useState(todayAtCampus);
  const titleInput = useRef(null), listHeading = useRef(null);
+ const priorityId = React.useId();
  useEffect(()=>{
   const updateDate = ()=>setToday(todayAtCampus());
   const sync = event=>{
@@ -58,30 +59,7 @@ export default function AssignmentPlanner({storageKey}) {
  const visible = sortAssignments(rows.filter(row=>filter==='all'||(filter==='completed'?row.done:!row.done)));
  const summary = assignmentSummary(rows,today);
  return <div className="wc-stack wc-planner">
-  <section className="wc-panel">
-   <div className="wc-head"><div><h2>{edit?'Edit assignment':'Add an assignment'}</h2>
-    <p>Personal reminders for this campus account on this browser. This is not an official submission record and does not sync across devices.</p></div></div>
-   <form className="wc-form" onSubmit={submit}>
-    <label>Assignment title<input ref={titleInput} required maxLength={100} value={form.title}
-     onChange={event=>setForm({...form,title:event.target.value})}/></label>
-    <div className="wc-form-pair">
-     <label>Course (optional)<input maxLength={40} value={form.course}
-      onChange={event=>setForm({...form,course:event.target.value})}/></label>
-     <label>Due date (PKT)<input type="date" required min={nextCampusDate(today)} max="2099-12-31" value={form.due}
-      onChange={event=>setForm({...form,due:event.target.value})}/></label>
-    </div>
-    <label>Priority<select value={form.priority} onChange={event=>setForm({...form,priority:event.target.value})}>
-     <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
-    </select></label>
-    <div className="wc-planner-actions">
-     <button className="wc-primary">{edit?'Save changes':'Add assignment'}</button>
-     {edit&&<button type="button" className="wc-outline" onClick={()=>{reset();setError('');titleInput.current?.focus();}}>Cancel editing</button>}
-    </div>
-   </form>
-   {error&&<p role="alert" className="wc-planner-feedback">{error}</p>}
-   <p role="status" className="wc-planner-feedback">{message}</p>
-  </section>
-  <section className="wc-panel" aria-label="Assignment deadline overview">
+  <section className="wc-panel wc-deadline-overview" aria-label="Assignment deadline overview">
    <h2>Deadline overview</h2>
    <div className="wc-planner-stats">
     <div><strong>{summary.open}</strong><span>Open</span></div>
@@ -93,8 +71,12 @@ export default function AssignmentPlanner({storageKey}) {
   </section>
   <section className="wc-panel" aria-labelledby="assignment-list-heading">
    <div className="wc-head"><div><h2 id="assignment-list-heading" tabIndex={-1} ref={listHeading}>My assignments</h2>
-    <p>{rows.filter(row=>!row.done).length} open · {rows.filter(row=>assignmentStatus(row,today)==='overdue').length} overdue</p></div>
-    <div className="wc-planner-actions"><button type="button" className="wc-outline" disabled={!rows.some(row=>!row.done)}
+    </div>
+    <div className="wc-planner-actions">
+     <button type="button" className="wc-primary" onClick={()=>titleInput.current?.focus()}>
+      {edit?'Continue editing':'New assignment'}
+     </button>
+     <button type="button" className="wc-outline" disabled={!rows.some(row=>!row.done)}
       onClick={()=>{if(downloadAssignmentCalendar(readAssignments(storageKey))) setMessage("Calendar file downloaded. Import it into your calendar app.");}}
       >Export open deadlines (.ics)</button>
     <label className="wc-planner-filter">Show assignments <select value={filter} onChange={event=>{setRemove(null);setFilter(event.target.value);}}>
@@ -104,7 +86,7 @@ export default function AssignmentPlanner({storageKey}) {
     <ul className="wc-planner-list">{visible.map(row=>{
      const status = assignmentStatus(row,today);
      return <li key={row.id}>
-      <article className="wc-planner-card" aria-label={row.title}>
+      <article className="wc-planner-card" data-status={status} aria-label={row.title}>
        <div><h3>{row.title}</h3>
         <p>{row.course&&<>{row.course} · </>}Due <time dateTime={row.due}>{formatDeadline(row.due)}</time></p>
         <div className="wc-planner-badges">
@@ -137,6 +119,29 @@ export default function AssignmentPlanner({storageKey}) {
       </article>
      </li>;
     })}</ul>}
+  </section>
+  <section className="wc-panel">
+   <div className="wc-head"><div><h2>{edit?'Edit assignment':'Add an assignment'}</h2>
+    <p>Personal reminders for this campus account on this browser. This is not an official submission record and does not sync across devices.</p></div></div>
+   <form className="wc-form" onSubmit={submit}>
+    <label>Assignment title<input ref={titleInput} required maxLength={100} value={form.title}
+     onChange={event=>setForm({...form,title:event.target.value})}/></label>
+    <div className="wc-form-pair">
+     <label>Course (optional)<input maxLength={40} value={form.course}
+      onChange={event=>setForm({...form,course:event.target.value})}/></label>
+     <label>Due date (PKT)<input type="date" required min={nextCampusDate(today)} max="2099-12-31" value={form.due}
+      onChange={event=>setForm({...form,due:event.target.value})}/></label>
+    </div>
+    <label><span id={priorityId}>Priority</span><select aria-labelledby={priorityId} value={form.priority} onChange={event=>setForm({...form,priority:event.target.value})}>
+     <option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+    </select></label>
+    <div className="wc-planner-actions">
+     <button className="wc-primary">{edit?'Save changes':'Add assignment'}</button>
+     {edit&&<button type="button" className="wc-outline" onClick={()=>{reset();setError('');titleInput.current?.focus();}}>Cancel editing</button>}
+    </div>
+   </form>
+   {error&&<p role="alert" className="wc-planner-feedback">{error}</p>}
+   <p role="status" className="wc-planner-feedback">{message}</p>
   </section>
  </div>;
 }

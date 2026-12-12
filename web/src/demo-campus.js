@@ -56,8 +56,12 @@ export function createDemoCampus() {
  function notify(type,title,body){
   updates.unshift({id:id(),kind:'personal',type,title,body,createdAt:new Date().toISOString()});
  }
- const thread={id:id(),name:'Campus help desk',status:'accepted'};
- const messages=[{id:id(),body:'Welcome! The campus showcase is in the CS Auditorium.',mine:false,createdAt:new Date().toISOString()}];
+ const mailboxes=new Map();
+ // The inbox uses lexicographic IDs to order pages and new messages.
+ let mailSequence=0;
+ const mailId=()=>(++mailSequence).toString(16).padStart(24,"0");
+ const thread={id:mailId(),name:'Campus help desk',status:'accepted'};
+ const messages=[{id:mailId(),body:'Welcome! The campus showcase is in the CS Auditorium.',mine:false,createdAt:new Date().toISOString()}];
  const handbook={_id:id(),title:'Campus showcase guide',reference:'Demo student handbook',audience:'campus',status:'approved',text:'The campus project showcase takes place in the CS Auditorium. Open Explore events to reserve a seat.'};
  const readTimes = new Map();
  const collections = {'/events':events,'/announcements':notices,'/societies':[society],
@@ -75,6 +79,8 @@ export function createDemoCampus() {
   '/admin/users':Object.values(profiles)};
  function visitor(role) {
   const userId=profiles[role].id;
+  if(!mailboxes.has(role))mailboxes.set(role,{threads:[{...thread}],history:[...messages],reports:[]});
+  const inbox=mailboxes.get(role);
   async function demoRequest(path,{method='GET',body={},includeMeta=false}={}) {
    const url=new URL(path,'https://campus.example');
    const route=url.pathname;
@@ -88,11 +94,32 @@ export function createDemoCampus() {
     return {answer:handbook.text,citation:{id:handbook._id,title:handbook.title,reference:handbook.reference}};
    }
    if(route==='/knowledge-sources/'+handbook._id)return handbook;
-   if(route==='/conversations' && method==='GET')return [thread];
-   if(route==='/conversations/'+thread.id && method==='GET')return thread;
-   if(route==='/conversations/'+thread.id+'/messages'){
-    if(method==='POST')messages.unshift({id:id(),body:body.body,mine:true,createdAt:new Date().toISOString()});
-    return messages;
+   if(route==='/conversations'){
+    if(method==='POST'){
+     const name=body.email.trim().toLowerCase();
+     const prior=inbox.threads.find(t=>t.name===name);
+     if(prior)return prior;
+     const request={id:mailId(),name,status:'pending'};
+     inbox.threads.unshift(request);
+     return request;
+    }
+    const before=params.get('before');
+    const start=before?inbox.threads.findIndex(t=>t.id===before)+1:0;
+    return inbox.threads.slice(start,start+30).map(t=>({...t}));
+   }
+   if(route.startsWith('/conversations/')){
+    const [, ,key,action]=route.split('/');
+    const row=inbox.threads.find(t=>t.id===key);
+    if(!row)throw Error('Conversation unavailable.');
+    if(action==='block')Object.assign(row,{blockedByMe:body.blocked,paused:body.blocked});
+    if(action==='reports')inbox.reports.push({key,messageId:body.messageId});
+    if(action==='messages'){
+     if(method==='POST'&&!row.paused)inbox.history.unshift({id:mailId(),body:body.body,mine:true,createdAt:new Date().toISOString()});
+     const before=params.get('before');
+     const start=before?inbox.history.findIndex(m=>m.id===before)+1:0;
+     return inbox.history.slice(start,start+30);
+    }
+    return {...row};
    }
    if(route==='/notifications'){
     const announcements=notices.map(n=>({...n,kind:'announcement',createdAt:n.publishedAt}));

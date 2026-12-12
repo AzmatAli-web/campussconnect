@@ -122,3 +122,70 @@
 .cc-work-actions button {display:flex;align-items:center;gap:12px;background:#eeebff;border:1px solid #dfd9ff;color:#4832a8;padding:19px;text-align:left;font-weight:650}
 .cc-work-actions button svg:last-child {margin-left:auto}
 .cc-work-actions button:hover {background:#e4dfff}
+
+/* Keep a text entry point for chat alongside the workspace search. */
+.wc-topbar .cc-ask,.wc-topbar .cc-ask:hover {
+ display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;
+ padding:10px 13px;background:#583ecc;color:white;font-size:14px;border-radius:10px
+}
+.wc-topbar .cc-ask:hover {background:#442ea8}
+.wc-topbar .cc-current {min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(max-width:1220px){
+ .wc-topbar .cc-search span,.wc-topbar .cc-search kbd{display:none}
+ .wc-topbar .cc-search{width:auto;border:0;background:transparent}
+}
+@media(max-width:1000px){
+ .wc-topbar .cc-refresh{display:none}
+ .wc-topbar .cc-ask{padding:9px 10px}
+}
+@media(max-width:620px){
+ .wc-topbar .cc-current{flex:1;max-width:none;font-size:16px}
+ .wc-topbar .cc-ask{font-size:13px;padding:9px}
+ .wc-topbar button[aria-label="Open inbox"]{display:none}
+}
+@media(max-width:365px){.wc-topbar .cc-ask svg{display:none}}
+
+.cc-mail,.cc-slots {color:#24213e;overflow-wrap:anywhere}
+.cc-mail :is(ul,ol),.cc-slots ul {list-style:none;display:grid;padding:0;gap:12px;margin:14px 0}
+.cc-mail li,.cc-slots li,.cc-mail-tools {
+ display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0
+}
+.cc-mail li,.cc-slots li {
+ padding:16px;border:1px solid #e1e3ed;border-radius:14px;background:#fafaff
+}
+.cc-mail-tools h2,.cc-person,.cc-slots li>div {margin:0 auto 0 0;min-width:0}
+.cc-person {display:grid;gap:4px}
+.cc-person small {text-transform:capitalize;color:#5543ae;font-weight:600}
+.cc-mail ol li p {width:100%;margin:0}
+.cc-mail ol li small {margin-right:auto}
+.cc-mail button,.cc-slots button {
+ background:white;color:#443394;border:1px solid #dbd7f4;font:600 14px/1.3 'DM Sans Variable',sans-serif;
+ padding:11px 15px;border-radius:10px;width:auto;margin:0;min-height:42px;max-width:100%;white-space:normal
+}
+.cc-mail button:hover,.cc-slots button:hover {background:#f1eeff}
+.cc-mail button.cc-main-action,.cc-slots li>button:first-of-type {
+ background:#5941c9;color:white;border-color:#5941c9
+}
+.cc-mail button.cc-main-action:hover,.cc-slots li>button:first-of-type:hover {background:#422da6}
+.cc-mail button:disabled,.cc-slots button:disabled {opacity:.52;cursor:not-allowed}
+.cc-compose,.cc-slots .wc-calendar-toolbar,.cc-study-fields {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,1fr);align-items:end;gap:16px;margin:14px 0
+}
+.cc-compose {grid-template-columns:minmax(0,1fr) auto;border-top:1px solid #e6e5ef;padding-top:22px}
+.cc-compose h3,.cc-compose small {grid-column:1/-1;margin:0}
+.cc-compose small,.cc-slots p,.cc-mail ol small {color:#595e78;line-height:1.55}
+.cc-slots h3 {margin:24px 0 8px}
+.cc-slots p {margin:8px 0 14px}
+.cc-slots label,.cc-compose label {min-width:0;display:grid;gap:8px;font-size:14px}
+.cc-slots select,.cc-slots input,.cc-mail input,.cc-mail textarea {
+ width:100%;min-width:0;font:inherit;color:#29293e;border:1px solid #d5d7e5;
+ border-radius:10px;background:white;min-height:44px;padding:10px 12px
+}
+.cc-slots fieldset {order:3;display:flex;flex-wrap:wrap;gap:10px;min-width:0;width:100%;border:0;padding:0}
+.cc-slots legend {padding:12px 0}
+@media(max-width:720px){
+ .cc-compose,.cc-slots .wc-calendar-toolbar,.cc-study-fields {grid-template-columns:minmax(0,1fr)}
+ .cc-person,.cc-mail-tools h2,.cc-slots li>div {width:100%}
+ .cc-mail li button,.cc-slots li button {flex:auto}
+ .cc-mail li,.cc-slots li {padding:12px}
+}

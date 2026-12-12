@@ -103,13 +103,14 @@ function Mailbox({user,call,thread,onOpen,onBack}){
   </>;
  }
  function startReport(row,messageId=null){setReport({row,messageId});setReason('');}
- return <section className="wc-panel wc-stack">
+ return <section className="wc-panel wc-stack cc-mail">
+  <div className="cc-mail-tools">{!thread&&<h2>Inbox</h2>}
   {thread&&<><button className="wc-outline" onClick={onBack}>Back to inbox</button><h2>{thread.name}</h2>{controls(current)}</>}
-  <button disabled={busy} onClick={()=>run(()=>load())}>Refresh {thread?'messages':'inbox'}</button>
+  <button disabled={busy} onClick={()=>run(()=>load())}>Refresh {thread?'messages':'inbox'}</button></div>
   {report&&<form className="wc-stack" onSubmit={event=>{
    event.preventDefault();run(async()=>{
     await call('/conversations/'+report.row.id+'/reports',{method:'POST',body:{reason,messageId:report.messageId}});
-    setReport(null);setNotice('Report received by campus moderation.');
+    setReport(null);setNotice(user.demoRequest?'Demo report recorded locally. No report was sent.':'Report received by campus moderation.');
    });
   }}><label>Reason for reporting {report.messageId?'this message':'the conversation'} with {report.row.name}
    <textarea required minLength={3} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)}/></label>
@@ -121,18 +122,22 @@ function Mailbox({user,call,thread,onOpen,onBack}){
   {thread?<ol>{[...rows].reverse().map(row=><li key={row.id}><strong>{row.mine?'You':thread.name}</strong>
    <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{row.body}</p>
    <small>{new Date(row.createdAt).toLocaleString()}</small>{!row.mine&&<button onClick={()=>startReport(current,row.id)}>Report message</button>}</li>)}</ol>:
-   <ul>{rows.map(row=><li key={row.id}><strong>{row.name}</strong> · {row.status}{row.unread>0&&' · '+row.unread+' unread'}
-    {controls(row)}{row.paused&&' · Messaging paused'}
-    {row.status==='accepted'&&<button onClick={()=>onOpen(row)}>Open conversation</button>}
+   <ul>{rows.map(row=><li key={row.id}><div className="cc-person"><strong>{row.name}</strong>
+    <small>{row.paused?'Messaging paused':row.status}{row.unread>0&&' · '+row.unread+' unread'}</small></div>
+    {controls(row)}
+    {row.status==='accepted'&&<button className="cc-main-action" onClick={()=>onOpen(row)}>Open conversation</button>}
     {!row.paused&&row.incoming&&row.status==='pending'&&<>
      <button disabled={busy} onClick={()=>decide(row,'accepted')}>Accept</button>
      <button disabled={busy} onClick={()=>decide(row,'declined')}>Decline</button></>}
    </li>)}</ul>}
   {more&&<button disabled={busy} onClick={()=>run(()=>load(true))}>Load older {thread?'messages':'conversations'}</button>}
-  {current?.paused?<p>Messaging is paused. You can still view history and report messages.</p>:<form onSubmit={submit} className="wc-stack"><label>{thread?'Your message':'Recipient campus email'}
+  {current?.paused?<p>Messaging is paused. You can still view history and report messages.</p>:<form onSubmit={submit} className="cc-compose">
+   {!thread&&<h3>New conversation</h3>}
+   {user.demoRequest&&!thread&&<small>Try a sample address like student@campus.example. No email will be sent.</small>}
+   <label>{thread?'Your message':'Recipient campus email'}
    {thread?<textarea value={draft} disabled={busy} maxLength={2000} required onChange={e=>setDraft(e.target.value)}/>:
    <input type="email" required maxLength={254} disabled={busy} value={draft} onChange={e=>setDraft(e.target.value)}/>}</label>
-   <button className="wc-primary" disabled={busy||!draft.trim()}>{thread?'Send message':'Request conversation'}</button>
+   <button className="wc-primary cc-main-action" disabled={busy||!draft.trim()}>{thread?'Send message':'Request conversation'}</button>
   </form>}
  </section>;
 }

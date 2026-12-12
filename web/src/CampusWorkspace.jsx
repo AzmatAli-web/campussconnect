@@ -62,6 +62,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
  const [adminPages,setAdminPages]=useState({});
  const idempotencyKeys=useRef(new Map());
  const [registrationRetry,setRegistrationRetry]=useState({});
+ const chatRef=useRef(null);
  const menuButton=useRef(null),sidebar=useRef(null),pageHeading=useRef(null),focusHeading=useRef(false);
  const activeTab=nav.some(item=>item.id===tab)?tab:'overview';
  const call=useCallback((path,opts)=>callApi(path,user,opts),[user]);
@@ -181,7 +182,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
  }[activeTab];
  if(profile.status!=='active')return <div className="wc-locked"><div className="wc-locked-card"><div className="wc-logo">C·</div><h1>Campus account pending</h1><p>Your university profile is {profile.status}. Privileged features will remain unavailable until your account is approved.</p><button onClick={refreshProfile}>Check approval status</button><button onClick={onSignOut}>Sign out</button>{notice&&<p>{notice.text}</p>}</div></div>;
  return <div className="wc-layout">
-  <AskAI key={profile._id}/>
+  <AskAI ref={chatRef} key={profile._id}/>
   <aside id="campus-sidebar" ref={sidebar} className={'wc-sidebar '+(menu?'open':'')}
    onKeyDown={event=>{if(menu&&event.key==='Escape'){event.preventDefault();closeMenu();}}}>
    <div className="cc-side-head"><Wordmark/>
@@ -191,7 +192,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
   </aside>
   {menu&&<div className="cc-shade" onClick={closeMenu}/>}
   <div className="wc-main">
-   <WorkspaceHeader {...{nav,activeTab,choose,menu,menuButton,profile,demoControls}}
+   <WorkspaceHeader askAI={()=>chatRef.current?.openChat()} {...{nav,activeTab,choose,menu,menuButton,profile,demoControls}}
     toggleMenu={()=>menu?closeMenu():setMenu(true)} refresh={()=>setRevision(n=>n+1)}/>
    <main className="wc-content">
     <div className={(activeTab==='overview'&&hasRole(profile,'student'))||nav.find(item=>item.id===activeTab)?.label===titles[activeTab]?'cc-sr-only':'wc-hero'}>

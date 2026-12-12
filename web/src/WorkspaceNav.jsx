@@ -83,13 +83,14 @@ function PageSearch({nav,choose}){
  </>;
 }
 
-export function WorkspaceHeader({nav,activeTab,choose,refresh,menuButton,menu,toggleMenu,profile,demoControls}){
+export function WorkspaceHeader({askAI,nav,activeTab,choose,refresh,menuButton,menu,toggleMenu,profile,demoControls}){
  const initials=profile.fullName?.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
  return <header className="wc-topbar">
   <button ref={menuButton} className="wc-mobile-menu" aria-label="Campus menu" aria-controls="campus-sidebar"
    aria-expanded={menu} onClick={toggleMenu}><Menu size={22}/></button>
   <strong className="cc-current">{nav.find(item=>item.id===activeTab)?.label}</strong>
   <PageSearch nav={nav} choose={choose}/>
+  <button className="cc-ask" aria-label="Ask AI about campus or coursework" aria-haspopup="dialog" onClick={askAI}><Sparkles size={17}/>Ask AI</button>
   {demoControls}
   <button className="cc-refresh" aria-label="Refresh" title="Refresh" onClick={refresh}><RefreshCw size={17}/></button>
   <button aria-label="Open inbox" title="Messages" onClick={()=>choose('messages')}><MessagesSquare size={20}/></button>

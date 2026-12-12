@@ -276,7 +276,8 @@ function FreeTimeFinder({verifyDay,storageKey,selected,slots,events,onSelect}){
  const weekStart=Date.parse(week[0]+'T00:00:00+05:00');
  const scheduled=blocks.filter(block=>block.start>=weekStart&&block.start<weekStart+7*86400000).sort((a,b)=>a.start-b.start);
  const next=gaps.find(gap=>gap.day>selected);
- return <section className="wc-panel" aria-label="Free-time finder">
+ const shortTime=t=>clock(t).slice(0,5);
+ return <section className="wc-panel cc-slots" aria-label="Free-time finder">
   <h2>Free-time finder</h2>
   <p>Based on your timetable and published campus events. All times are in PKT.</p>
   <div className="wc-calendar-toolbar">
@@ -291,21 +292,21 @@ function FreeTimeFinder({verifyDay,storageKey,selected,slots,events,onSelect}){
   {loaded&&<>
   <h3>Schedule a study block</h3>
   <p>Choose a gap below to reserve its start. Blocks are saved for your account on this device.</p>
-  <label>Study topic <input maxLength={80} value={topic} placeholder="Personal study" onChange={e=>setTopic(e.target.value)}/></label>
+  <div className="cc-study-fields"><label>Study topic <input maxLength={80} value={topic} placeholder="Personal study" onChange={e=>setTopic(e.target.value)}/></label>
   <label>Block length <select value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>
    {[15,30,60,90].map(n=><option key={n} value={n}>{n} minutes</option>)}
-  </select></label>
+  </select></label></div>
   <h3>Free on {displayDate(selected,dateName)}</h3>
-  {today.length?<ul>{today.map(gap=><li key={gap.start}>{clock(gap.start)}–{clock(gap.end)} · {durationLabel(gap.end-gap.start)}{' '}
+  {today.length?<ul>{today.map(gap=><li key={gap.start}><div><strong>{shortTime(gap.start)}–{shortTime(gap.end)}</strong> · {durationLabel(gap.end-gap.start)}</div>
    <button type="button" disabled={!storageKey||gap.end-gap.start<minutes*60000}
     onClick={()=>change({id:crypto.randomUUID(),title:topic.trim()||'Personal study',start:gap.start,end:gap.start+minutes*60000})}>Reserve {minutes} min</button></li>)}</ul>:
    <p>No gaps match these settings on this day.</p>}
   <p>Matching free time this week: {durationLabel(total)}</p>
-  {longest&&<p>Longest gap this week: {displayDate(longest.day,dateName)}, {clock(longest.start)}–{clock(longest.end)} · {durationLabel(longest.end-longest.start)}</p>}
+  {longest&&<p>Longest gap this week: {displayDate(longest.day,dateName)}, {shortTime(longest.start)}–{shortTime(longest.end)} · {durationLabel(longest.end-longest.start)}</p>}
   <button className="wc-outline" disabled={!next} onClick={()=>onSelect(next.day)}>Next available day this week</button>
   <h3>Study blocks this week</h3>
   {scheduled.length?<ul>{scheduled.map(block=><li key={block.id}>
-   <strong>{block.title}</strong> · {dateName.format(block.start)} · {clock(block.start)}–{clock(block.end)} PKT
+   <div><strong>{block.title}</strong><br/>{dateName.format(block.start)} · {shortTime(block.start)}–{shortTime(block.end)} PKT</div>
    <button type="button" disabled={moving} onClick={()=>setEditing(editing===block.id?null:block.id)}>Reschedule</button>
    {editing===block.id&&<fieldset><legend>Choose a new gap this week</legend>
     {gaps.filter(gap=>gap.end-gap.start>=block.end-block.start).length===0&&<p>No matching gap this week.</p>}

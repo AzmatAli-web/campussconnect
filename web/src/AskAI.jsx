@@ -4,7 +4,7 @@ import {Sparkles,Send,X} from 'lucide-react';
 import './ask-ai.css';
 
 const starters=['How do I register for an event?','Help me plan a study week','Explain recursion with an example'];
-export default function AskAI(){
+export default function AskAI({ref}){
  const dialog=useRef(),input=useRef(),feed=useRef();
  const [draft,setDraft]=useState(''),[messages,setMessages]=useState([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -33,8 +33,10 @@ export default function AskAI(){
     status===503?'Gemini is still being set up.':'Gemini is unavailable. Please try again shortly.');
   }finally{setBusy(false);}
  }
+ function openChat(){dialog.current.showModal();input.current.focus();}
+ React.useImperativeHandle(ref,()=>({openChat}));
  return createPortal(<>
-  <button className="ai-launch" type="button" aria-haspopup="dialog" onClick={()=>{dialog.current.showModal();input.current.focus();}}><Sparkles size={18}/>Ask AI</button>
+  <button className="ai-launch" type="button" aria-haspopup="dialog" onClick={openChat}><Sparkles size={18}/>Ask AI</button>
   <dialog className="ai-chat" ref={dialog} aria-label="Ask AI">
    <div className="ai-head"><Sparkles size={21}/> Ask AI
     <button disabled={busy} onClick={()=>{setDraft('');setMessages([]);setError('');}}>New chat</button>

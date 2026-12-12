@@ -1,3 +1,4 @@
+import AskAI from "./AskAI.jsx";
 import {Wordmark} from './WorkspaceNav.jsx';
 import './campus-brand.css';
 import React,{useEffect,useState} from 'react';
@@ -97,6 +98,7 @@ export default function App(){
  />;
  return <main className="shell">
   <header className="access-brand"><Wordmark/></header>
+  {!user&&<AskAI/>}
   <section className="panel">
    <span className="eyebrow">Campus access</span>
    <h1>{!firebaseConfigured?'Explore CampusConnect':loading?'Loading…':!user?(mode==='login'?'Welcome back':'Create your account'):!user.emailVerified?'Verify your university email':profile?'Your student profile':'Complete your campus profile'}</h1>

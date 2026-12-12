@@ -15,9 +15,9 @@ export default function CampusAssistant({call}){
   finally{setBusy(false);}
  }
  return <section className="wc-panel wc-stack">
-  <form className="wc-stack" onSubmit={ask}><label>Ask about campus
+  <form className="wc-stack" onSubmit={ask}><label>Search approved campus sources
    <textarea value={question} maxLength={400} disabled={busy} onChange={e=>{setQuestion(e.target.value);setAnswer(null);setSource(null);setError('');}}/></label>
-   <button disabled={busy||question.trim().length<3}>Ask assistant</button></form>
+   <button disabled={busy||question.trim().length<3}>Search sources</button></form>
   {busy&&<p role="status">Checking campus sources…</p>}{error&&<p role="alert">{error}</p>}
   {answer?.status==='unsupported'&&<p role="status">I couldn’t find an approved source that answers this question.</p>}
   {answer?.citation&&<article><blockquote style={{whiteSpace:'pre-wrap'}}>{answer.answer}</blockquote>

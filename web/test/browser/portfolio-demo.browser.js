@@ -83,6 +83,22 @@ test('public demo opens the real workspace and isolates visitors from campus ser
   }
   assert.equal(visited.size,20);
   await page.setViewportSize({width:390,height:844});
+  const prompts=[];
+  await page.route('**/api/chat',route=>{
+    prompts.push(route.request().postDataJSON());
+    return route.fulfill({json:{answer:'Try the Study Planner.'}});
+  });
+  await page.getByRole('button',{name:'Ask AI',exact:true}).click();
+  const chat=page.getByRole('dialog',{name:'Ask AI'});
+  await chat.getByLabel('Ask Gemini').fill('Help me study');
+  await chat.getByLabel('Send question').click();
+  await chat.getByText('Try the Study Planner.').waitFor();
+  await chat.getByLabel('Ask Gemini').fill('How?');
+  await chat.getByLabel('Ask Gemini').press('Enter');
+  await chat.getByText('Try the Study Planner.').nth(1).waitFor();
+  assert.deepEqual(prompts[1],{question:'How?',history:['Help me study','Try the Study Planner.']});
+  await page.keyboard.press('Escape');
+  await chat.waitFor({state:'hidden'});
   await page.getByRole('button',{name:'Campus menu',exact:true}).click();
   await nav.getByRole('button',{name:/My profile/}).click();
   await page.getByLabel('Full name').waitFor();

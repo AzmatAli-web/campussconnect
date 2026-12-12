@@ -1,3 +1,4 @@
+import AskAI from "./AskAI.jsx";
 import {Wordmark, SidebarLinks, WorkspaceHeader} from './WorkspaceNav.jsx';
 import {X} from 'lucide-react';
 import './campus-brand.css';
@@ -180,6 +181,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
  }[activeTab];
  if(profile.status!=='active')return <div className="wc-locked"><div className="wc-locked-card"><div className="wc-logo">C·</div><h1>Campus account pending</h1><p>Your university profile is {profile.status}. Privileged features will remain unavailable until your account is approved.</p><button onClick={refreshProfile}>Check approval status</button><button onClick={onSignOut}>Sign out</button>{notice&&<p>{notice.text}</p>}</div></div>;
  return <div className="wc-layout">
+  <AskAI key={profile._id}/>
   <aside id="campus-sidebar" ref={sidebar} className={'wc-sidebar '+(menu?'open':'')}
    onKeyDown={event=>{if(menu&&event.key==='Escape'){event.preventDefault();closeMenu();}}}>
    <div className="cc-side-head"><Wordmark/>

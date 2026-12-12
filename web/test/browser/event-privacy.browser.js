@@ -249,6 +249,14 @@ test('real React workspace: two students share event counts, never receipts or r
   }
 
   const a = await pageFor('a');
+  const picker=a.getByRole('combobox',{name:'Class group',exact:true});
+  await picker.waitFor();
+  assert.equal(await picker.inputValue(),'');
+  await picker.selectOption({label:'Fall 2026 · BSE · Semester 7 · A'});
+  await navigate(a,/Timetable/);
+  await a.getByText('Timetable fixture A',{exact:false}).waitFor();
+  await navigate(a,/Overview/);
+  assert.equal(await picker.inputValue(),JSON.stringify(Object.values(group('A'))));
   await navigate(a, /Lost & Found/i);
   await a.getByRole('button',{name:'View possible matches'}).click();
   await a.getByText('Found USB drive',{exact:true}).waitFor();

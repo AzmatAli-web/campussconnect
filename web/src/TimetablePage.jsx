@@ -112,7 +112,9 @@ export default function TimetablePage({profile,call,act,busy,preferenceKey}){
        {groups.map(g=><option key={groupId(g)} value={groupId(g)}>{label(g)}</option>)}
       </select>
      </label>
-     {preferenceKey&&<p>Your selection is remembered in this browser for this account.</p>}
+     {preferenceKey&&chosen&&preferred!==selected&&groups.length>1?
+      <button type="button" className="wc-outline" onClick={()=>selectGroup(selected)}>Use this group on my dashboard</button>:
+      preferenceKey&&preferred===selected&&<p>This group is selected for your dashboard and calendar in this browser.</p>}
      <div className="wc-timetable-view" role="group" aria-label="Timetable view">
       <button type="button" className="wc-outline" aria-pressed={view==='week'} onClick={()=>setView('week')}>Full week</button>
       <button type="button" className="wc-outline" aria-pressed={view==='today'} onClick={()=>{setNow(Date.now());setView('today');}}>Today</button>

@@ -1,3 +1,4 @@
+import {ArrowUpRight, ClipboardCheck, CalendarPlus, BookOpen, Wallet, Users, ShieldCheck, Clock3} from 'lucide-react';
 import React,{useEffect,useState} from 'react';
 import {callApi} from './api.js';
 import {canExportEvent,downloadEventCalendar} from './event-calendar.js';
@@ -32,13 +33,23 @@ function EventCard({event,registrations=[],profile,busy,register,retrying,showRo
   </div></article>;
 }
 export function Overview({data,profile,choose}){
- const events=(data.events||[]).filter(x=>new Date(x.startsAt)>new Date()),notes=data.announcements||[],regs=data.registrations||[];
- return <><div className="wc-metrics">
-  <Metric icon="▣" label="Upcoming events" value={events.length} detail="Campus listings"/>
-  <Metric icon="◉" label="Announcements" value={notes.length} detail="Latest notices"/>
-  <Metric icon="✓" label="My registrations" value={hasRole(profile,'student')?regs.length:'—'} detail="Private to your account"/>
-  <Metric icon="✦" label="Your role" value={displayRole(profile)} detail="Server-verified access"/>
- </div><div className="wc-columns">
+ const events=(data.events||[]).filter(x=>new Date(x.startsAt)>new Date()),notes=data.announcements||[];
+ const actions=[];
+ if(hasRole(profile,'admin'))actions.push(['admin','Manage campus access',ShieldCheck]);
+ if(hasRole(profile,'staff')||hasRole(profile,'admin')){
+  actions.push(['complaints','Review student issues',ClipboardCheck],['timetable','Manage timetable',Clock3]);
+ }
+ if(hasRole(profile,'societyManager'))actions.push(['societies','Review memberships',Users]);
+ if(canOrganize(profile))actions.push(['organizer','Publish events and notices',CalendarPlus]);
+ if(isVerifiedFaculty(profile))actions.push(['resources','Share course materials',BookOpen]);
+ if(hasRole(profile,'financeOfficer'))actions.push(['fees','Manage student fees',Wallet]);
+ return <>
+ {actions.length>0&&<section className="cc-work-actions" aria-label={displayRole(profile)+' tasks'}>
+  {actions.map(([tab,label,Icon])=><button key={tab} onClick={()=>choose(tab)}>
+   <Icon size={21}/>{label}<ArrowUpRight size={17}/>
+  </button>)}
+ </section>}
+ <div className="wc-columns">
  <section className="wc-panel"><Head tag="HAPPENING NEXT" title="Featured events" right={<button className="wc-link" onClick={()=>choose('events')}>See all ↗</button>}/>{events.length?events.slice(0,4).map(e=><div className="wc-compact" key={e.id}><span>▣</span><div><strong>{e.title}</strong><small>{formatDate(e.startsAt)} · {e.confirmedCount}/{e.capacity} confirmed</small></div></div>):<Empty title="No events published yet" detail="Upcoming events will appear as soon as organizers publish them."/>}</section>
  <section className="wc-panel"><Head tag="CAMPUS BULLETIN" title="Recent announcements" right={<button className="wc-link" onClick={()=>choose('announcements')}>See all ↗</button>}/>{notes.length?notes.slice(0,4).map(n=><div className="wc-compact" key={n.id}><span>◉</span><div><strong>{n.title}</strong><small>{n.scope} · {formatDate(n.publishedAt)}</small></div></div>):<Empty title="No announcements yet" detail="You will see relevant campus notices here."/>}</section>
  </div></>;

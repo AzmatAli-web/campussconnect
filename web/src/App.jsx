@@ -100,7 +100,7 @@ export default function App(){
   <section className="panel">
    <span className="eyebrow">Campus access</span>
    <h1>{!firebaseConfigured?'Explore CampusConnect':loading?'Loading…':!user?(mode==='login'?'Welcome back':'Create your account'):!user.emailVerified?'Verify your university email':profile?'Your student profile':'Complete your campus profile'}</h1>
-   {!user && !challenge && firebaseConfigured && !loading && <p className="intro">{mode==='login'?'Sign in to your campus workspace.':'Use your university email to create a student profile.'}</p>}
+   {!user && !challenge && firebaseConfigured && !loading && <p className="intro">{mode==='login'?'Check your next class, track deadlines and find campus events.':'Use your university email to create a student profile.'}</p>}
    {!firebaseConfigured&&<p className="notice">Sign-in is currently unavailable. You can still explore campus life with a demo account.</p>}
    {error&&<p role="alert" className="error">{error}</p>}
    {message&&<p role="status" className="success">{message}</p>}
@@ -138,7 +138,10 @@ export default function App(){
     <p className="notice">Authentication foundation is ready. Events and other modules will be added later.</p>
     <button className="secondary" onClick={()=>signOut(auth)}>Sign out</button>
    </div>}
-   {!user && <a className="cc-try" href="?demo=1">Explore the full CampusConnect demo</a>}
+   {!user&&!challenge&&<div className="cc-preview">
+    <a className="cc-try" href="?demo=1">Explore the full CampusConnect demo</a>
+    <small>Try six campus roles with sample data. No account needed.</small>
+   </div>}
   </section>
   <footer>Students must verify their official university email. Faculty, Staff and Admin access requires separate authorization.</footer>
  </main>;

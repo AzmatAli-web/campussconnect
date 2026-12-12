@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import './notifications.css';
 
 const targetFor=item=>item.kind==='announcement'?'announcements':
+ item.type==='complaint_update'?'complaints':
  item.type==='event_registration'?'registrations':
  item.type.startsWith('membership_')?'societies':null;
 

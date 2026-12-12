@@ -2,8 +2,8 @@ import React,{useEffect,useState} from 'react';
 import {ArrowRight, CalendarDays, Clock3, ListChecks, Target, CalendarRange, MapPin, Megaphone, Check} from 'lucide-react';
 import {readAssignments,writeAssignments,sortAssignments,countdownLabel,todayAtCampus} from './assignment-planner.js';
 import {todaySchedule} from './timetable-today.js';
-import {goalsKey,readGoals,thisCampusWeek,weekProgress} from './weekly-goals.js';
-import {chooseTimetableGroup,readTimetablePreference} from './timetable-preference.js';
+import {goalComplete,goalsKey,readGoals,thisCampusWeek,weekProgress} from './weekly-goals.js';
+import {groupId,readTimetablePreference,saveTimetablePreference} from './timetable-preference.js';
 import './student-overview.css';
 
 const dateFormat=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Karachi',weekday:'long',month:'long',day:'numeric',year:'numeric'});
@@ -23,6 +23,9 @@ function Shortcut({icon:Icon,tone,title,detail,onClick}){
  </button>;
 }
 export default function StudentOverview({data,profile,choose,call,assignmentKey,preferenceKey,user}){
+ const [recentlyDone,setRecentlyDone]=useState(null);
+ const [selection,setSelection]=useState(()=>readTimetablePreference(preferenceKey));
+ const [groups,setGroups]=useState([]);
  const [saveError,setSaveError]=useState(false);
  const [assignments,setAssignments]=useState(()=>readAssignments(assignmentKey));
  const [goals,setGoals]=useState(()=>readGoals(goalsKey(assignmentKey)));
@@ -33,7 +36,7 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
   const refresh=()=>{setAssignments(readAssignments(assignmentKey));setGoals(readGoals(goalsKey(assignmentKey)));setNow(Date.now());};
   const changed=event=>{
    if(event.key===null||event.key===assignmentKey||event.key===goalsKey(assignmentKey))refresh();
-   if(event.key===null||event.key===preferenceKey)setReload(n=>n+1);
+   if(event.key===null||event.key===preferenceKey)setSelection(readTimetablePreference(preferenceKey));
   };
   const tick=window.setInterval(()=>setNow(Date.now()),30_000);
   window.addEventListener('focus',refresh);
@@ -48,7 +51,8 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
     const groups=await call('/timetable/groups');
     if(!active)return;
     if(!Array.isArray(groups))throw Error('Invalid timetable response');
-    const group=chooseTimetableGroup(groups,readTimetablePreference(preferenceKey));
+    setGroups(groups);
+    const group=groups.length===1?groups[0]:groups.find(item=>groupId(item)===selection);
     if(!group){setSchedule({loading:false,group:null,slots:[],error:''});return;}
     const params=new URLSearchParams({term:group.term,program:group.program,semester:String(group.semester),section:group.section});
     const slots=await call('/timetable/slots?'+params.toString());
@@ -60,10 +64,12 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
    }
   })();
   return()=>{active=false;};
- },[call,preferenceKey,reload]);
+ },[call,selection,reload]);
  const today=todayAtCampus(new Date(now));
  const deadlines=sortAssignments(assignments.filter(item=>!item.done)).slice(0,4);
- const study=weekProgress(goals,assignments,thisCampusWeek(new Date(now)));
+ const week=thisCampusWeek(new Date(now));
+ const study=weekProgress(goals,assignments,week);
+ const remaining=goals.filter(goal=>goal.week===week&&!goalComplete(goal,assignments));
  const timed=todaySchedule(schedule.slots,now);
  const todayClasses=schedule.slots.filter(item=>item.dayOfWeek===timed.day).sort((a,b)=>a.startTime.localeCompare(b.startTime));
  const events=(data.events||[]).filter(event=>Date.parse(event.startsAt)>now)
@@ -71,11 +77,14 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
  const firstName=profile.fullName?.trim().split(/\s+/)[0];
  const open=assignments.filter(item=>!item.done).length;
  const go=tab=>()=>choose(tab);
- function finish(id){
-  const rows=readAssignments(assignmentKey).map(item=>item.id===id?{...item,done:true}:item);
+ function finish(id,done=true){
+  const rows=readAssignments(assignmentKey).map(item=>item.id===id?{...item,done}:item);
   const saved=writeAssignments(assignmentKey,rows);
   setSaveError(!saved);
-  if(saved)setAssignments(rows);
+  if(saved){
+   setAssignments(rows);
+   setRecentlyDone(done?rows.find(item=>item.id===id):null);
+  }
  }
  return <div className="cc-home campus-enter">
   <section className="cc-welcome">
@@ -86,15 +95,28 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
   </section>
   <div className="cc-shortcuts">
    <Shortcut icon={Clock3} tone="violet" title="Timetable" onClick={go('timetable')}
-    detail={schedule.loading?'Loading…':schedule.error?'Check schedule':todayClasses.length===1?'1 class today':todayClasses.length+' classes today'}/>
+    detail={schedule.loading?'Loading…':schedule.error?'Check schedule':!schedule.group?(groups.length?'Choose your section':'No timetable'):todayClasses.length===1?'1 class today':todayClasses.length+' classes today'}/>
    <Shortcut icon={ListChecks} tone="orange" title="Assignments" detail={open+' pending'} onClick={go('assignments')}/>
    <Shortcut icon={Target} tone="mint" title="Study planner" detail={study.total?study.percent+'% of goals met':'Set a weekly goal'} onClick={go('study')}/>
    <Shortcut icon={CalendarRange} tone="blue" title="Campus events" detail={events.length+' upcoming'} onClick={go('events')}/>
   </div>
   <div className="cc-home-grid">
    <Panel title="Today’s classes" label="Today's classes" action="Full timetable" onClick={go('timetable')}>
+    {groups.length>1&&<label className="cc-group">Class group
+     <select value={groups.some(g=>groupId(g)===selection)?selection:''} onChange={event=>{
+      const group=groups.find(g=>groupId(g)===event.target.value);
+      if(!group)return;
+      saveTimetablePreference(preferenceKey,group);
+      setSelection(groupId(group));
+     }}>
+      <option value="" disabled>Choose your section</option>
+      {groups.map(g=><option key={groupId(g)} value={groupId(g)}>{g.term} · {g.program} · Semester {g.semester} · {g.section}</option>)}
+     </select>
+    </label>}
+    {groups.length===1&&<small>{groups[0].term} · {groups[0].program} · Semester {groups[0].semester} · Section {groups[0].section}</small>}
     {schedule.loading?<p role="status">Loading today's timetable…</p>:schedule.error?
-     <p role="alert">Timetable unavailable: {schedule.error}</p>:!schedule.group?
+     <div role="alert"><p>Couldn’t load your timetable.</p><button onClick={()=>setReload(n=>n+1)}>Retry timetable</button></div>:
+     groups.length>1&&!schedule.group?<p>Select your class group to see today’s schedule.</p>:!schedule.group?
      <p>No timetable published yet.</p>:!todayClasses.length?<p>No classes scheduled today for {schedule.group.program}, section {schedule.group.section}.</p>:
      todayClasses.map((slot,i)=><div key={slot.id} className="cc-row cc-class">
       <div className="cc-time"><strong>{slot.startTime}</strong><small>{slot.endTime}</small></div>
@@ -106,6 +128,10 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
      </div>)}
    </Panel>
    <Panel title="Upcoming deadlines" label="Personal assignment deadlines" action="All assignments" onClick={go('assignments')}>
+    {recentlyDone&&assignments.some(item=>item.id===recentlyDone.id&&item.done)&&
+     <div className="cc-undo" role="status"><span>Completed {recentlyDone.title}</span>
+      <button onClick={()=>finish(recentlyDone.id,false)}>Undo</button>
+     </div>}
     {saveError&&<p role="alert">Couldn’t save your change in this browser.</p>}
     {!deadlines.length?<p>You’re all caught up. Add your next deadline in Assignment Tracker.</p>:
      deadlines.map(item=><div className="cc-row" key={item.id}>
@@ -132,7 +158,8 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
    </Panel>
    <Panel title="Study progress" label="Weekly study progress" action="Open study planner" onClick={go('study')}>
     <p>{study.completed} of {study.total} weekly goals completed · {study.percent}%</p>
-    <progress max={Math.max(1,study.total)} value={study.completed} aria-label="Weekly study progress"/>
+    {remaining.length>0?<ul className="cc-next-goals">{remaining.map(goal=><li key={goal.id}>{goal.title}</li>)}</ul>:
+     <p>{study.total?'You’ve finished this week’s goals.':'Add a goal in the study planner to get started.'}</p>}
    </Panel>
   </div>
   {user?.demoRequest&&<small>Demo workspace · The people and campus records shown here are fictional.</small>}

@@ -162,7 +162,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
   lostfound:<LostFoundPage {...props}/>,
   societies:<SocietiesPage key={user.uid??profile.id} {...props} revision={revision}/>,
   notifications:<NotificationsPage {...props}/>,
-  complaints:<ComplaintsPage {...props}/>,
+  complaints:<ComplaintsPage {...props} refreshRevision={revision}/>,
   fees:<FeesPage {...props}/>,
   profile:<><form className="wc-panel wc-stack" key={profile._id} onSubmit={event=>{
    event.preventDefault();
@@ -196,7 +196,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
      <h1 key={activeTab} className="campus-enter" ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1>
     </div>
     {notice&&<div role="status" className={'wc-notice '+notice.kind}><strong>{notice.kind==='success'?'✓':'!'}</strong><p>{notice.text}</p><button aria-label="Dismiss message" onClick={()=>setNotice(null)}>×</button></div>}
-    {loading&&!(activeTab==='admin'&&data.users)&&!['events','registrations','announcements','societies','assignments'].includes(activeTab)?<div className="wc-loading"><div/><div/><div/></div>:
+    {loading&&!(activeTab==='admin'&&data.users)&&!['events','registrations','announcements','societies','assignments','complaints'].includes(activeTab)?<div className="wc-loading"><div/><div/><div/></div>:
      <Suspense fallback={<div role="status" className="wc-loading"><div/><div/><div/></div>}>
       {page}
      </Suspense>}

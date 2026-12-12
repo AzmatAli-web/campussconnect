@@ -118,8 +118,8 @@ export default function SocietiesPage({profile,call,act,busy,revision}){
        <h3>{s.name}</h3><p>{s.description}</p>{s.contactEmail&&<p>Contact: {s.contactEmail}</p>}
        {m&&<p className="wc-society-status">Your status: <strong>{statuses[m.status]||m.status}</strong></p>}
        {student&&<div className="wc-society-actions">
-        <button className="wc-primary" disabled={busy||!mayRequest}
-         onClick={()=>join(s)}>{mayRequest?'Request to join':m?.status==='removed'?'Contact campus Admin':'Already requested'}</button>
+        {mayRequest&&<button className="wc-primary" disabled={busy} onClick={()=>join(s)}>Request to join</button>}
+        {m?.status==='removed'&&<small>Contact campus administration for help with your membership.</small>}
         {m&&['pending','active'].includes(m.status)&&<button className="wc-outline"
          disabled={busy} onClick={()=>withdraw(m)}>
          {m.status==='active'?'Leave society':'Cancel request'}</button>}

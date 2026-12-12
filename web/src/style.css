@@ -66,3 +66,4 @@
  .shell .access-brand:before {background:linear-gradient(90deg,#e6e1ff 12%,transparent 85%)}
  .shell .cc-wordmark {align-self:flex-start;background:#e6e1ffdf;padding:6px;border-radius:12px}
 }
+.cc-preview small {display:block;text-align:center;color:#62667b;line-height:1.5;margin-top:9px;font-size:13px}

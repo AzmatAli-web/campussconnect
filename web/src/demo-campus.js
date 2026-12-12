@@ -51,6 +51,11 @@ export function createDemoCampus() {
   startsAt:new Date(Date.now()+3*86400000).toISOString(),endsAt:new Date(Date.now()+3*86400000+7200000).toISOString()});
  notices.push({id:id(),title:'Extended library hours',body:'The library is open until 9 pm during exam week.',scope:'university',publishedAt:new Date(Date.now()-86400000).toISOString()});
  const registrations = [];
+ const memberships = [];
+ const updates = [];
+ function notify(type,title,body){
+  updates.unshift({id:id(),kind:'personal',type,title,body,createdAt:new Date().toISOString()});
+ }
  const thread={id:id(),name:'Campus help desk',status:'accepted'};
  const messages=[{id:id(),body:'Welcome! The campus showcase is in the CS Auditorium.',mine:false,createdAt:new Date().toISOString()}];
  const handbook={_id:id(),title:'Campus showcase guide',reference:'Demo student handbook',audience:'campus',status:'approved',text:'The campus project showcase takes place in the CS Auditorium. Open Explore events to reserve a seat.'};
@@ -89,16 +94,71 @@ export function createDemoCampus() {
     if(method==='POST')messages.unshift({id:id(),body:body.body,mine:true,createdAt:new Date().toISOString()});
     return messages;
    }
-   if(route==='/notifications')return {items:notices.map(n=>({...n,kind:'announcement',createdAt:n.publishedAt,readAt:readTimes.get(userId+n.id)})),hasMore:false,nextCursor:null};
-   if(route.startsWith('/notifications/announcement/') && method==='POST'){
-    const readAt=new Date().toISOString();readTimes.set(userId+route.split('/')[3],readAt);return {readAt};
+   if(route==='/notifications'){
+    const announcements=notices.map(n=>({...n,kind:'announcement',createdAt:n.publishedAt}));
+    const inbox=role==='student'?[...updates,...announcements]:announcements;
+    const items=inbox.map(item=>({...item,readAt:readTimes.get(userId+item.id)}));
+    return {items,hasMore:false,nextCursor:null};
+   }
+   const read=route.match(/^\/notifications\/(personal|announcement)\/([^/]+)\/read$/);
+   if(read&&method==='POST'){
+    const readAt=new Date().toISOString();
+    readTimes.set(userId+read[2],readAt);
+    return {readAt};
+   }
+   const ticket=route.match(/^\/staff\/complaints\/([^/]+)$/);
+   if(ticket&&method==='PATCH'&&['staff','admin'].includes(role)){
+    const item=collections['/me/complaints'].find(row=>row.id===ticket[1]);
+    const next={submitted:'in_review',in_review:'resolved',resolved:'closed'};
+    if(!item||next[item.status]!==body.status)throw Error('Refresh to see the current case status.');
+    const response=body.staffResponse?.trim()||item.staffResponse;
+    if(body.status==='resolved'&&!response)throw Error('Add a response before resolving.');
+    Object.assign(item,{status:body.status,staffResponse:response});
+    notify('complaint_update','Your support request was updated','Open Complaints to see the latest response.');
+    return item;
+   }
+   const join=route.match(/^\/societies\/([^/]+)\/membership-requests$/);
+   if(join&&method==='POST'&&role==='student'){
+    const group=collections['/societies'].find(row=>row.id===join[1]);
+    const previous=memberships.find(row=>row.societyId===join[1]);
+    if(!group||!group.status||['pending','active','removed'].includes(previous?.status))throw Error('Membership request unavailable.');
+    const request={id:id(),societyId:group.id,societyName:group.name,status:'pending',
+     requestedAt:new Date().toISOString(),student:{name:profiles.student.fullName,email:profiles.student.email}};
+    memberships.unshift(request);
+    return request;
+   }
+   const cancel=route.match(/^\/me\/society-memberships\/([^/]+)\/withdraw$/);
+   if(cancel&&method==='POST'&&role==='student'){
+    const item=memberships.find(row=>row.id===cancel[1]);
+    if(!item||!['pending','active'].includes(item.status))throw Error('This request is no longer active.');
+    item.status=item.status==='active'?'left':'cancelled';
+    return item;
+   }
+   const review=route.match(/^\/managed-societies\/([^/]+)\/memberships\/([^/]+)\/review$/);
+   if(review&&method==='POST'&&role==='societyManager'&&review[1]===society.id){
+    const item=memberships.find(row=>row.societyId===society.id&&row.id===review[2]);
+    const changes={pending:{approve:'active',reject:'rejected'},active:{remove:'removed'}};
+    const status=changes[item?.status]?.[body.action];
+    if(!status)throw Error('Refresh to see this request’s current status.');
+    item.status=status;
+    item.reviewNote=body.note||'';
+    notify('membership_update',society.name,'Your membership status is now '+status+'.');
+    return item;
+   }
+   if(route==='/managed-societies/'+society.id+'/profile'&&method==='PATCH'&&role==='societyManager'){
+    society.description=body.description;
+    society.contactEmail=body.contactEmail;
+    return society;
    }
    const roster=route.match(/^\/events\/([^/]+)\/registrations$/);
    if(roster && method==='POST'){
     const event=events.find(row=>row.id===roster[1]);
     if(!event || registrations.some(row=>row.userId===userId&&row.eventId===event.id))throw Error('Already registered or event unavailable.');
     const row={id:id(),userId,eventId:event.id,event,status:'confirmed',studentName:profiles[role].fullName,universityEmail:profiles[role].email,registeredAt:new Date().toISOString()};
-    registrations.unshift(row);event.confirmedCount++;return row;
+    registrations.unshift(row);
+    event.confirmedCount++;
+    notify('event_registration','Registration confirmed',event.title);
+    return row;
    }
    const createRoutes={'/events':'/events','/announcements':'/announcements','/admin/societies':'/societies',
     '/complaints':'/me/complaints','/marketplace':'/marketplace','/lost-found-items':'/lost-found-items',
@@ -114,6 +174,13 @@ export function createDemoCampus() {
    }
    if(method!=='GET')throw Error('This action requires a signed-in campus account.');
    let rows=collections[route] || [];
+   if(route==='/societies'&&role==='student'){
+    rows=rows.map(group=>({...group,membership:memberships.find(item=>item.societyId===group.id)}));
+   }
+   if(route==='/me/society-memberships'&&role==='student')rows=memberships;
+   if(route==='/managed-societies/'+society.id+'/memberships'&&role==='societyManager'){
+    rows=memberships.filter(item=>item.societyId===society.id);
+   }
    if(route==='/me/managed-societies' && role==='societyManager')rows=[society];
    if(route==='/me/organized-events')rows=events.filter(row=>row.organizerId===userId);
    if(route==='/me/event-registrations')rows=registrations.filter(row=>row.userId===userId);
@@ -122,7 +189,7 @@ export function createDemoCampus() {
    if(route==='/finance/fees')rows=collections['/me/fees'].filter(row=>row.studentEmail===params.get('studentEmail'));
    if(route==='/staff/complaints')rows=collections['/me/complaints'];
    if(route==='/events'&&params.get('when')==='past')rows=rows.filter(row=>Date.parse(row.endsAt)<Date.now());
-   for(const key of ['scope','category','societyId']){
+   for(const key of ['scope','category','societyId','status']){
     if(params.get(key)&&params.get(key)!=='all')rows=rows.filter(row=>row[key]===params.get(key));
    }
    const search=params.get('q')?.toLowerCase();

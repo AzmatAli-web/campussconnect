@@ -1,4 +1,5 @@
-import {CampusMark, CampusArcade} from './CampusBrand.jsx';
+import {Wordmark} from './WorkspaceNav.jsx';
+import './campus-brand.css';
 import React,{useEffect,useState} from 'react';
 import {createUserWithEmailAndPassword,sendEmailVerification,getMultiFactorResolver,TotpMultiFactorGenerator,signInWithEmailAndPassword,signOut,onAuthStateChanged,reload} from 'firebase/auth';
 import {auth,firebaseConfigured} from './firebase';
@@ -95,12 +96,12 @@ export default function App(){
   user={user} profile={profile} onSignOut={()=>signOut(auth)} onProfileChange={setProfile}
  />;
  return <main className="shell">
-  <header className="access-brand"><div className="access-wordmark"><CampusMark/><div><strong>CampusConnect</strong><small>COMSATS Abbottabad</small></div></div><CampusArcade/></header>
+  <header className="access-brand"><Wordmark/></header>
   <section className="panel">
    <span className="eyebrow">Campus access</span>
-   <h1>{!firebaseConfigured?'Complete Firebase setup':loading?'Loading…':!user?(mode==='login'?'Welcome back':'Create your account'):!user.emailVerified?'Verify your university email':profile?'Your student profile':'Complete your campus profile'}</h1>
+   <h1>{!firebaseConfigured?'Explore CampusConnect':loading?'Loading…':!user?(mode==='login'?'Welcome back':'Create your account'):!user.emailVerified?'Verify your university email':profile?'Your student profile':'Complete your campus profile'}</h1>
    {!user && !challenge && firebaseConfigured && !loading && <p className="intro">{mode==='login'?'Sign in to your campus workspace.':'Use your university email to create a student profile.'}</p>}
-   {!firebaseConfigured&&<p className="notice">Copy <code>web/.env.example</code> to <code>web/.env</code> and fill in the Firebase Web SDK config from Firebase Console → Project settings → Your apps → Config.</p>}
+   {!firebaseConfigured&&<p className="notice">Sign-in is currently unavailable. You can still explore campus life with a demo account.</p>}
    {error&&<p role="alert" className="error">{error}</p>}
    {message&&<p role="status" className="success">{message}</p>}
    {firebaseConfigured&&!loading&&!user&&challenge&&<form onSubmit={finishChallenge}>
@@ -137,7 +138,7 @@ export default function App(){
     <p className="notice">Authentication foundation is ready. Events and other modules will be added later.</p>
     <button className="secondary" onClick={()=>signOut(auth)}>Sign out</button>
    </div>}
-   {!user && <p><a href="?demo=1">Explore the full CampusConnect demo</a></p>}
+   {!user && <a className="cc-try" href="?demo=1">Explore the full CampusConnect demo</a>}
   </section>
   <footer>Students must verify their official university email. Faculty, Staff and Admin access requires separate authorization.</footer>
  </main>;

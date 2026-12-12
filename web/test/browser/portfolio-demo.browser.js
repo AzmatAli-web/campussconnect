@@ -30,6 +30,12 @@ test('public demo opens the real workspace and isolates visitors from campus ser
   await page.goto(origin);
   await page.getByRole('link',{name:'Explore the full CampusConnect demo'}).click();
   const nav=page.getByRole('navigation',{name:'Campus workspace'});
+  await page.getByRole('button',{name:'Search pages'}).click();
+  await page.getByLabel('Page name').fill('assignment');
+  await page.keyboard.press('Enter');
+  await page.getByLabel('Assignment title').waitFor();
+  assert.equal(await page.getByRole('dialog').count(),0);
+  await nav.getByRole('button',{name:'Overview'}).click();
   const visited=new Set();
   for(const role of ['student','faculty','societyManager','staff','financeOfficer','admin']){
     await page.getByLabel('View as').selectOption(role);
@@ -41,7 +47,7 @@ test('public demo opens the real workspace and isolates visitors from campus ser
       await page.locator('main .wc-panel:visible, main form:visible, main section:visible').first().waitFor({timeout:5000});
       visited.add(label);
       if(label.includes('Explore events')){
-        await page.getByRole('button',{name:'Register',exact:true}).click();
+        await page.getByRole('article').filter({hasText:'Campus project showcase'}).getByRole('button',{name:'Register',exact:true}).click();
         await page.getByRole('button',{name:'✓ Confirmed'}).waitFor();
       }
     }
@@ -51,6 +57,7 @@ test('public demo opens the real workspace and isolates visitors from campus ser
   await page.getByRole('button',{name:'Campus menu',exact:true}).click();
   await nav.getByRole('button',{name:/My profile/}).click();
   await page.getByLabel('Full name').waitFor();
+  await page.getByRole('button',{name:'Campus menu',exact:true}).click();
   await page.getByRole('link',{name:'Exit demo'}).click();
   await page.getByRole('link',{name:'Explore the full CampusConnect demo'}).waitFor();
   assert.deepEqual(errors,[]);

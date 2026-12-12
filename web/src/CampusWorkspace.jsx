@@ -1,11 +1,13 @@
-import {CampusMark, CampusArcade} from './CampusBrand.jsx';
+import {Wordmark, SidebarLinks, WorkspaceHeader} from './WorkspaceNav.jsx';
+import {X} from 'lucide-react';
+import './campus-brand.css';
 import {submissionFailure} from './submission-failure.js';
 import React,{Suspense,lazy,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {callApi} from './api.js';
 import {timetablePreferenceKey} from './timetable-preference.js';
 import {savedNotesKey} from './saved-notes.js';
 import {plannerKey} from './assignment-planner.js';
-import {activeRoles,displayRole,hasRole,navigationFor,registrationAttemptKey} from './dashboard-domain.js';
+import {hasRole,navigationFor,registrationAttemptKey} from './dashboard-domain.js';
 import {Overview,Events,Registrations,Announcements,Organizer} from './WorkspacePages.jsx';
 import './workspace.css';
 import './timetable.css';
@@ -16,6 +18,7 @@ import './resources.css';
 import './complaints.css';
 
 import './fees.css';
+import './student-web.css';
 
 // Feature tabs are split into on-demand JS chunks so Student login does not
 // download Staff/Admin or resource-management interfaces unnecessarily.
@@ -50,7 +53,7 @@ const requestsFor=(tab,profile)=>{
  return requested;
 };
 
-export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}){
+export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,demoControls}){
  const nav=useMemo(()=>navigationFor(profile),[profile]);
  const [tab,setTab]=useState('overview'),[data,setData]=useState({}),[loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(null),[revision,setRevision]=useState(0),[menu,setMenu]=useState(false);
@@ -134,7 +137,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
  },[menu,activeTab]);
  function choose(next){
   if(menu)focusHeading.current=true;
-  setTab(next);setMenu(false);setNotice(null);setOpenRoster(null);
+  setTab(next);setMenu(false);window.scrollTo(0,0);setNotice(null);setOpenRoster(null);
  }
  async function refreshProfile(){
   await act(async()=>{const next=await call('/me');onProfileChange(next);},'Account permissions refreshed.');
@@ -179,22 +182,25 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange}
  return <div className="wc-layout">
   <aside id="campus-sidebar" ref={sidebar} className={'wc-sidebar '+(menu?'open':'')}
    onKeyDown={event=>{if(menu&&event.key==='Escape'){event.preventDefault();closeMenu();}}}>
-   <div className="wc-brand"><CampusMark/><div><strong>CampusConnect</strong><small>COMSATS Abbottabad</small></div></div>
-   <span className="wc-side-label">YOUR WORKSPACE</span>
-   <button type="button" className="wc-close-menu" onClick={closeMenu}>Close campus menu</button>
-   <nav aria-label="Campus workspace">{nav.map(item=><button aria-current={item.id===activeTab?'page':undefined} className={item.id===activeTab?'selected':''} key={item.id} onClick={()=>choose(item.id)}><span aria-hidden="true">{item.icon}</span>{item.label}</button>)}</nav>
-   <div className="wc-sidebar-footer"><small>{user.demoRequest?'Demo identity':'University identity verified'}</small><div className="wc-account"><span>{profile.fullName?.slice(0,1).toUpperCase()||'U'}</span><div><strong>{profile.fullName}</strong><small>{displayRole(profile)}</small></div></div><button onClick={onSignOut}>↪ Sign out</button></div>
+   <div className="cc-side-head"><Wordmark/>
+    <button type="button" className="wc-close-menu" aria-label="Close campus menu" onClick={closeMenu}><X size={19}/></button>
+   </div>
+   <SidebarLinks {...{nav,activeTab,choose,onSignOut}} demo={Boolean(user.demoRequest)}/>
   </aside>
+  {menu&&<div className="cc-shade" onClick={closeMenu}/>}
   <div className="wc-main">
-   <header className="wc-topbar"><button type="button" ref={menuButton} className="wc-mobile-menu" aria-label="Campus menu" aria-controls="campus-sidebar" aria-expanded={menu} onClick={()=>menu?closeMenu():setMenu(true)}>☰</button><span>Campus <b>/</b> {nav.find(item=>item.id===activeTab)?.label}</span><div><span className="wc-auth-dot">{user.demoRequest?'● Demo session':'● Verified session'}</span><button className="wc-refresh" onClick={()=>setRevision(n=>n+1)}>↻ Refresh</button></div></header>
+   <WorkspaceHeader {...{nav,activeTab,choose,menu,menuButton,profile,demoControls}}
+    toggleMenu={()=>menu?closeMenu():setMenu(true)} refresh={()=>setRevision(n=>n+1)}/>
    <main className="wc-content">
-    <div className={'wc-hero'+(activeTab==='overview'?' wc-hero-overview':'')}><div><h1 key={activeTab} className="campus-enter" ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1>{activeTab==='assignments'&&<p>Keep track of your deadlines and completed work.</p>}</div>{activeTab==='overview'&&<CampusArcade/>}</div>
+    <div className={(activeTab==='overview'&&hasRole(profile,'student'))||nav.find(item=>item.id===activeTab)?.label===titles[activeTab]?'cc-sr-only':'wc-hero'}>
+     <h1 key={activeTab} className="campus-enter" ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1>
+    </div>
     {notice&&<div role="status" className={'wc-notice '+notice.kind}><strong>{notice.kind==='success'?'✓':'!'}</strong><p>{notice.text}</p><button aria-label="Dismiss message" onClick={()=>setNotice(null)}>×</button></div>}
     {loading&&!(activeTab==='admin'&&data.users)&&!['events','registrations','announcements','societies','assignments'].includes(activeTab)?<div className="wc-loading"><div/><div/><div/></div>:
      <Suspense fallback={<div role="status" className="wc-loading"><div/><div/><div/></div>}>
       {page}
      </Suspense>}
-    <footer className="wc-footer">CampusConnect · Role-based campus services · Registration identities remain private</footer>
+
    </main>
   </div>
  </div>;

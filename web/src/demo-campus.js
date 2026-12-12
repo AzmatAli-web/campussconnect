@@ -1,3 +1,30 @@
+import {campusTime} from './timetable-today.js';
+import {plannerKey, todayAtCampus, writeAssignments} from './assignment-planner.js';
+import {goalsKey, thisCampusWeek, writeGoals} from './weekly-goals.js';
+
+export function prepareDemoPlanner(profile){
+ const key=plannerKey(profile);
+ try {
+  if(localStorage.getItem(key)===null){
+   const examples=[
+    ['Database design report','Database Systems',1,'high'],
+    ['Interface prototype','Human–Computer Interaction',3,'medium'],
+    ['Sprint retrospective','Software Engineering',5,'medium']
+   ];
+   writeAssignments(key,examples.map(([title,course,offset,priority])=>({
+    id:crypto.randomUUID(),title,course,priority,done:false,
+    due:todayAtCampus(new Date(Date.now()+offset*86400000))
+   })));
+  }
+  const weekly=goalsKey(key);
+  if(localStorage.getItem(weekly)===null){
+   writeGoals(weekly,['Review SQL joins','Practice wireframing','Read chapter 4','Prepare for the lab'].map((title,index)=>({
+    id:crypto.randomUUID(),title,week:thisCampusWeek(),done:index<2
+   })));
+  }
+ } catch { /* The planner handles browsers with unavailable storage. */ }
+}
+
 export const demoRoles = {
  student:'Student', faculty:'Faculty', societyManager:'Society Manager',
  staff:'Staff', financeOfficer:'Finance Officer', admin:'Administrator'
@@ -12,6 +39,7 @@ export function createDemoCampus() {
   return [role,{id:uid,_id:uid,universityId,email,emailNormalized:email,fullName:'Demo '+demoRoles[role],
    activeRoles:[role],status:'active',emailVerified:true,facultyVerificationStatus:role==='faculty'?'verified':null}];
  }));
+ profiles.student.fullName='Ayesha Khan';
  const group = {term:'Fall 2026',program:'BSE',semester:7,section:'A'};
  const society = {id:id(),name:'Computing Society',slug:'computing-society',description:'Student workshops and campus projects.',status:'active'};
  const events = [{id:id(),title:'Campus project showcase',description:'Meet student teams and explore their projects.',
@@ -19,14 +47,22 @@ export function createDemoCampus() {
   startsAt:new Date(Date.now()+86400000).toISOString(),endsAt:new Date(Date.now()+93600000).toISOString()}];
  const notices = [{id:id(),title:'Welcome to CampusConnect',body:'Registration is open for the campus project showcase.',
   scope:'university',publishedAt:new Date().toISOString()}];
+ events.push({...events[0],id:id(),title:'Design thinking workshop',description:'Build a prototype with the Computing Society.',venue:'Innovation Lab',
+  startsAt:new Date(Date.now()+3*86400000).toISOString(),endsAt:new Date(Date.now()+3*86400000+7200000).toISOString()});
+ notices.push({id:id(),title:'Extended library hours',body:'The library is open until 9 pm during exam week.',scope:'university',publishedAt:new Date(Date.now()-86400000).toISOString()});
  const registrations = [];
  const thread={id:id(),name:'Campus help desk',status:'accepted'};
  const messages=[{id:id(),body:'Welcome! The campus showcase is in the CS Auditorium.',mine:false,createdAt:new Date().toISOString()}];
  const handbook={_id:id(),title:'Campus showcase guide',reference:'Demo student handbook',audience:'campus',status:'approved',text:'The campus project showcase takes place in the CS Auditorium. Open Explore events to reserve a seat.'};
  const readTimes = new Map();
  const collections = {'/events':events,'/announcements':notices,'/societies':[society],
-  '/timetable/groups':[group],'/timetable/slots':[{...group,id:id(),dayOfWeek:1,startTime:'09:00',endTime:'10:30',
-   courseCode:'CSC322',courseTitle:'Operating Systems Lab',room:'Lab 3',instructorName:'Demo Faculty'}],
+  '/timetable/groups':[group],'/timetable/slots':[
+   ['09:00','10:30','CSC303','Database Systems','Room 204'],
+   ['11:00','12:30','CSC322','Operating Systems Lab','Lab 3'],
+   ['14:00','15:30','CSC361','Software Engineering','Room 106']
+  ].map(([startTime,endTime,courseCode,courseTitle,room])=>({
+   ...group,id:id(),dayOfWeek:campusTime(Date.now()).day,startTime,endTime,courseCode,courseTitle,room,instructorName:'Demo Faculty'
+  })),
   '/marketplace':[{id:id(),title:'Scientific calculator',description:'Available for collection at the library.',pricePkr:1500,condition:'good',category:'electronics',status:'published'}],
   '/lost-found-items':[{id:id(),kind:'found',title:'Blue water bottle',description:'Collected after the workshop.',locationText:'CS Auditorium',category:'other',status:'open'}],
   '/me/fees':[{id:id(),invoiceNo:'DEMO-001',title:'Lab materials',term:group.term,dueDate:new Date(Date.now()+604800000).toISOString().slice(0,10),amountPkr:500,paidPkr:0,outstandingPkr:500,status:'unpaid',studentEmail:profiles.student.email}],

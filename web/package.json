@@ -8,11 +8,13 @@
     "build": "vite build --manifest && node scripts/check-bundle.js",
     "preview": "vite preview",
     "test": "node --test test/*.test.js",
-    "test:browser": "node --test test/browser/*.browser.js",
+    "test:browser": "node --test --test-concurrency=1 test/browser/*.browser.js",
     "admin:lab": "node scripts/admin-lab.js",
     "test:admin:lab": "node --test --test-concurrency=1 test/admin-lab/admin-lab.browser.js test/admin-lab/submission-recovery.browser.js"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "5.2.8",
+    "lucide-react": "0.577.0",
     "firebase": "^12.4.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

@@ -60,7 +60,7 @@ export default function AssignmentPlanner({storageKey}) {
  return <div className="wc-stack wc-planner">
   <section className="wc-panel">
    <div className="wc-head"><div><h2>{edit?'Edit assignment':'Add an assignment'}</h2>
-    <p>Personal reminders for this campus account on this browser. This is not an official submission record and does not sync across devices.</p></div></div>
+    <p>Reminders stay in this browser. Submit your work through your course portal.</p></div></div>
    <form className="wc-form" onSubmit={submit}>
     <label>Assignment title<input ref={titleInput} required maxLength={100} value={form.title}
      onChange={event=>setForm({...form,title:event.target.value})}/></label>
@@ -89,7 +89,7 @@ export default function AssignmentPlanner({storageKey}) {
     <div><strong>{summary.overdue}</strong><span>Overdue</span></div>
     <div><strong>{summary.highPriority}</strong><span>High priority</span></div>
    </div>
-   <p className="wc-hint">Based on campus dates (PKT); dates do not include submission times.</p>
+   <p className="wc-hint">Deadlines use Pakistan time (PKT). Check your course for exact submission times.</p>
   </section>
   <section className="wc-panel" aria-labelledby="assignment-list-heading">
    <div className="wc-head"><div><h2 id="assignment-list-heading" tabIndex={-1} ref={listHeading}>My assignments</h2>

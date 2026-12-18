@@ -1,5 +1,6 @@
+import DeadlineDialog from './DeadlineDialog.jsx';
 import React,{useEffect,useState} from 'react';
-import {ArrowRight, CalendarDays, Clock3, ListChecks, Target, CalendarRange, MapPin, Megaphone, Check} from 'lucide-react';
+import {ArrowRight, CalendarDays, Clock3, ListChecks, Target, CalendarRange, MapPin, Megaphone, Check, Sparkles} from 'lucide-react';
 import {readAssignments,writeAssignments,sortAssignments,countdownLabel,todayAtCampus} from './assignment-planner.js';
 import {todaySchedule} from './timetable-today.js';
 import {goalComplete,goalsKey,readGoals,thisCampusWeek,weekProgress} from './weekly-goals.js';
@@ -22,7 +23,8 @@ function Shortcut({icon:Icon,tone,title,detail,onClick}){
   <span><strong>{title}</strong><small>{detail}</small></span>
  </button>;
 }
-export default function StudentOverview({data,profile,choose,call,assignmentKey,preferenceKey,user}){
+export default function StudentOverview({data,profile,choose,call,assignmentKey,preferenceKey,user,askAI}){
+ const [added,setAdded]=useState('');
  const [recentlyDone,setRecentlyDone]=useState(null);
  const [selection,setSelection]=useState(()=>readTimetablePreference(preferenceKey));
  const [groups,setGroups]=useState([]);
@@ -76,6 +78,10 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
   .sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
  const firstName=profile.fullName?.trim().split(/\s+/)[0];
  const open=assignments.filter(item=>!item.done).length;
+ const nextClass=timed.current||timed.next;
+ const summary=nextClass?(timed.current?'In class now · ':'Next at '+nextClass.startTime+' · ')+nextClass.courseTitle+' · '+nextClass.room:
+  deadlines.length?deadlines[0].title+' · '+countdownLabel(deadlines[0],today):
+  remaining.length?'Next goal · '+remaining[0].title:'Your tracked deadlines are clear.';
  const go=tab=>()=>choose(tab);
  function finish(id,done=true){
   const rows=readAssignments(assignmentKey).map(item=>item.id===id?{...item,done}:item);
@@ -90,9 +96,15 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
   <section className="cc-welcome">
    <div><span><CalendarDays size={16}/>{dateFormat.format(now)}</span>
     <h2>Welcome back{firstName?', '+firstName:''}!</h2>
-    <button onClick={go('calendar')}>View calendar <ArrowRight size={17}/></button>
+    <p className="cc-priority">{summary}</p>
+    <div className="cc-today-actions">
+     <button onClick={go('calendar')}>View calendar <ArrowRight size={17}/></button>
+     <DeadlineDialog storageKey={assignmentKey} onSave={(rows,title)=>{setAdded(title);setAssignments(rows);setSaveError(false);}}/>
+    </div>
    </div>
   </section>
+  {added&&<div className="cc-saved" role="status"><Check size={16}/>Saved {added} in Assignment Tracker
+    <button onClick={()=>setAdded('')}>Dismiss</button></div>}
   <div className="cc-shortcuts">
    <Shortcut icon={Clock3} tone="violet" title="Timetable" onClick={go('timetable')}
     detail={schedule.loading?'Loading…':schedule.error?'Check schedule':!schedule.group?(groups.length?'Choose your section':'No timetable'):todayClasses.length===1?'1 class today':todayClasses.length+' classes today'}/>
@@ -158,9 +170,18 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
    </Panel>
    <Panel title="Study progress" label="Weekly study progress" action="Open study planner" onClick={go('study')}>
     <p>{study.completed} of {study.total} weekly goals completed · {study.percent}%</p>
+    <progress aria-label="Weekly goals completed" value={study.percent} max="100"/>
     {remaining.length>0?<ul className="cc-next-goals">{remaining.map(goal=><li key={goal.id}>{goal.title}</li>)}</ul>:
      <p>{study.total?'You’ve finished this week’s goals.':'Add a goal in the study planner to get started.'}</p>}
    </Panel>
+   <section className="cc-panel cc-coach">
+    <span className="cc-icon violet"><Sparkles size={22}/></span>
+    <h2>Plan a study session</h2>
+    <p>Start with a draft based on your workload. Review it before sending to Gemini.</p>
+    <button onClick={()=>askAI('Help me plan a 45-minute study session. I have '+open+' open assignment(s) and '+remaining.length+' remaining study goal(s) this week.'+
+     (deadlines.length?' My nearest assignment is marked “'+countdownLabel(deadlines[0],today)+'”.':'')+' Suggest a short plan with breaks and a self-check.')}>
+     Draft my plan <ArrowRight size={16}/></button>
+   </section>
   </div>
   {user?.demoRequest&&<small>Demo workspace · The people and campus records shown here are fictional.</small>}
  </div>;

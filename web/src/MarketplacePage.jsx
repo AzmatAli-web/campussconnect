@@ -1,3 +1,4 @@
+import {BookOpen,Calculator,ShoppingBag} from 'lucide-react';
 import React,{useEffect,useState} from 'react';
 import {hasRole} from './dashboard-domain.js';
 import {downloadMarketplacePhoto,uploadMarketplacePhoto} from './api.js';
@@ -19,8 +20,9 @@ function MarketPhoto({listing,user}){
   }).catch(()=>{});
   return ()=>{active=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};
  },[listing.id,listing.hasImage,listing.status,user]);
+ const Symbol=listing.category==='books'?BookOpen:listing.category==='electronics'?Calculator:ShoppingBag;
  return url?<img className="wc-market-image" src={url} alt={'Photo of '+listing.title}/>:
-  <div className="wc-market-image wc-market-placeholder" aria-label="No available photo">▧</div>;
+  <div className="wc-market-image wc-market-placeholder" aria-label="No available photo"><Symbol size={48} strokeWidth={1.4}/></div>;
 }
 function Header({kicker,title,detail}){return <div className="wc-head"><div>
  <span className="wc-kicker">{kicker}</span><h2>{title}</h2><p>{detail}</p>
@@ -91,7 +93,7 @@ export default function MarketplacePage({profile,user,call,act,busy}){
   e.preventDefault();
   const ok=await act(()=>call('/marketplace/'+item.id+'/reports',{
    method:'POST',body:{reason:reportReason,detail:reportDetail}
-  }),'Your report was submitted privately to campus administrators.');
+  }),user.demoRequest?'Demo report saved. Switch to Administrator to review it.':'Your report was submitted privately to campus administrators.');
   if(ok){setReporting(null);setReportReason('spam');setReportDetail('');await load();}
  }
  async function resolve(item,action){
@@ -99,7 +101,7 @@ export default function MarketplacePage({profile,user,call,act,busy}){
   if(note.length<5){setError('Write at least five characters explaining your moderation decision.');return;}
   const ok=await act(()=>call('/admin/marketplace/reports/'+item.id+'/resolve',{
    method:'POST',body:{action,note}
-  }),'Report reviewed and recorded in the audit log.');
+  }),user.demoRequest?'Demo report reviewed.':'Report reviewed and recorded in the audit log.');
   if(ok)await load();
  }
  const fields=(value,set)=> <div className="wc-market-fields">
@@ -134,7 +136,7 @@ export default function MarketplacePage({profile,user,call,act,busy}){
      {['published','sold'].includes(item.status)&&<button className="wc-outline dangerous"
       disabled={busy} onClick={()=>changeStatus(item,'archived')}>Archive</button>}</>:
      <>{item.contactAvailable?
-       (contact[item.id]?<a href={'mailto:'+contact[item.id]}>{contact[item.id]}</a>:
+       (contact[item.id]?(user.demoRequest?<span>{contact[item.id]} · Demo only</span>:<a href={'mailto:'+contact[item.id]}>{contact[item.id]}</a>):
         <button className="wc-outline" onClick={()=>reveal(item)}>Request seller email</button>):
         <small>Seller has not enabled email contact</small>}
       <button className="wc-outline" onClick={()=>{setReporting(item.id);setError('');}}>Report</button></>}
@@ -178,9 +180,9 @@ export default function MarketplacePage({profile,user,call,act,busy}){
     detail="Use an accurate description. Your verified email is shared only if you enable contact consent. Photos remain private to authenticated campus users."/>
    <form className="wc-form" onSubmit={create}>
     {fields(draft,setDraft)}
-    <label>Photo (optional, JPEG/PNG/WebP, maximum 2 MB)
+    {user.demoRequest?<small>Use sample details. Photos require a signed-in campus account.</small>:<label>Photo (optional, JPEG/PNG/WebP, maximum 2 MB)
      <input id="marketplace-photo" type="file" accept="image/jpeg,image/png,image/webp"
-      onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>
+      onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label>}
     <button className="wc-primary" disabled={busy}>Publish listing</button>
    </form>
   </section>}

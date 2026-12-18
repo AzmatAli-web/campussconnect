@@ -1,3 +1,4 @@
+import {demoServices} from './demo-services.js';
 import {campusTime} from './timetable-today.js';
 import {plannerKey, todayAtCampus, writeAssignments} from './assignment-planner.js';
 import {goalsKey, thisCampusWeek, writeGoals} from './weekly-goals.js';
@@ -77,6 +78,7 @@ export function createDemoCampus() {
   '/me/fees':[{id:id(),invoiceNo:'DEMO-001',title:'Lab materials',term:group.term,dueDate:new Date(Date.now()+604800000).toISOString().slice(0,10),amountPkr:500,paidPkr:0,outstandingPkr:500,status:'unpaid',studentEmail:profiles.student.email}],
   '/me/complaints':[{id:id(),category:'facilities',title:'Projector in Lab 3',description:'The display needs a replacement cable.',status:'submitted',createdAt:new Date().toISOString()}], '/admin/knowledge-sources':[handbook],
   '/admin/users':Object.values(profiles)};
+ const services=demoServices({collections,profiles,registrations,id,notify});
  function visitor(role) {
   const userId=profiles[role].id;
   if(!mailboxes.has(role))mailboxes.set(role,{threads:[{...thread}],history:[...messages],reports:[]});
@@ -85,6 +87,8 @@ export function createDemoCampus() {
    const url=new URL(path,'https://campus.example');
    const route=url.pathname;
    const params=url.searchParams;
+   const result=services({role,route,method,body,params});
+   if(result!==undefined)return result;
    if(route==='/me'){
     if(method==='PATCH')Object.assign(profiles[role],body);
     return {...profiles[role]};
@@ -180,8 +184,10 @@ export function createDemoCampus() {
    const roster=route.match(/^\/events\/([^/]+)\/registrations$/);
    if(roster && method==='POST'){
     const event=events.find(row=>row.id===roster[1]);
-    if(!event || registrations.some(row=>row.userId===userId&&row.eventId===event.id))throw Error('Already registered or event unavailable.');
-    const row={id:id(),userId,eventId:event.id,event,status:'confirmed',studentName:profiles[role].fullName,universityEmail:profiles[role].email,registeredAt:new Date().toISOString()};
+    if(role!=='student'||!event||event.status!=='published'||event.confirmedCount>=event.capacity||
+       !event.registrationOpen||Date.parse(event.startsAt)<=Date.now()||
+       Date.parse(event.registrationOpensAt)>Date.now()||Date.parse(event.registrationClosesAt)<=Date.now()||registrations.some(row=>row.userId===userId&&row.eventId===event.id))throw Error('Already registered or event unavailable.');
+    const row={id:id(),userId,eventId:event.id,event,status:'confirmed',studentName:profiles[role].fullName,universityEmail:profiles[role].email,confirmedAt:new Date().toISOString()};
     registrations.unshift(row);
     event.confirmedCount++;
     notify('event_registration','Registration confirmed',event.title);
@@ -194,13 +200,19 @@ export function createDemoCampus() {
     const now=new Date().toISOString();
     const row={id:id(),createdAt:now,publishedAt:now,status:'active',confirmedCount:0,...body,organizerId:userId,ownerId:userId};
     if(route==='/complaints')row.status='submitted';
-    if(route==='/marketplace')row.status='published';
+    if(route==='/marketplace'){row.status='published';row.contactAvailable=!!body.contactConsent;}
     if(route==='/lost-found-items')row.status='open';
     if(route==='/events'){row.status='published';row.registrationOpen=true;}
     row._id=row.id;collections[createRoutes[route]].unshift(row);return row;
    }
    if(method!=='GET')throw Error('This action requires a signed-in campus account.');
    let rows=collections[route] || [];
+   if(route==='/marketplace'||route==='/resources')rows=rows.filter(r=>r.status==='published');
+   if(route==='/lost-found-items')rows=rows.filter(r=>r.status==='open');
+   if(route==='/events'&&params.get('when')==='upcoming')rows=rows.filter(r=>Date.parse(r.endsAt)>Date.now());
+   if(route==='/resources')for(const key of ['program','semester','courseCode']){
+    if(params.get(key))rows=rows.filter(r=>String(r[key]).toLowerCase()===params.get(key).toLowerCase());
+   }
    if(route==='/societies'&&role==='student'){
     rows=rows.map(group=>({...group,membership:memberships.find(item=>item.societyId===group.id)}));
    }
@@ -211,16 +223,17 @@ export function createDemoCampus() {
    if(route==='/me/managed-societies' && role==='societyManager')rows=[society];
    if(route==='/me/organized-events')rows=events.filter(row=>row.organizerId===userId);
    if(route==='/me/event-registrations')rows=registrations.filter(row=>row.userId===userId);
+   if(roster&&!events.some(e=>e.id===roster[1]&&(e.organizerId===userId||role==='admin')))throw Error('Roster restricted.');
    if(roster)rows=registrations.filter(row=>row.eventId===roster[1]);
    if(route==='/me/marketplace'||route==='/me/lost-found-items')rows=collections[route.slice(3)].filter(row=>row.ownerId===userId);
    if(route==='/finance/fees')rows=collections['/me/fees'].filter(row=>row.studentEmail===params.get('studentEmail'));
    if(route==='/staff/complaints')rows=collections['/me/complaints'];
    if(route==='/events'&&params.get('when')==='past')rows=rows.filter(row=>Date.parse(row.endsAt)<Date.now());
-   for(const key of ['scope','category','societyId','status']){
+   for(const key of ['scope','category','societyId','status','kind']){
     if(params.get(key)&&params.get(key)!=='all')rows=rows.filter(row=>row[key]===params.get(key));
    }
    const search=params.get('q')?.toLowerCase();
-   if(search)rows=rows.filter(row=>[row.title,row.name,row.venue,row.body].some(value=>value?.toLowerCase().includes(search)));
+   if(search)rows=rows.filter(row=>[row.title,row.name,row.venue,row.body,row.description,row.locationText,row.courseCode].some(value=>value?.toLowerCase().includes(search)));
    const page=Number(params.get('page'))||1,limit=Number(params.get('limit'))||100;
    const data=rows.slice((page-1)*limit,page*limit);
    return includeMeta?{data,meta:{page,limit,total:rows.length}}:data;

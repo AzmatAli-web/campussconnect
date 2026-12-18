@@ -5,6 +5,7 @@ import {
  Presentation, ShieldCheck, MessageCircle, Sparkles, CircleUserRound, Clock3,
  X, Menu, RefreshCw, LogOut, ChevronRight, GraduationCap
 } from 'lucide-react';
+import {searchPages} from './navigation.js';
 import {displayRole} from './dashboard-domain.js';
 
 const sections = [
@@ -48,14 +49,16 @@ export function SidebarLinks({nav, activeTab, choose, onSignOut, demo}){
 function PageSearch({nav,choose}){
  const dialog=useRef(null);
  const [query,setQuery]=useState('');
- const results=nav.filter(item=>item.label.toLowerCase().includes(query.toLowerCase().trim()));
+ const [cursor,setCursor]=useState(0);
+ const results=searchPages(nav,query);
  function open(){
-  setQuery('');
+  setQuery('');setCursor(0);
   dialog.current.showModal();
   dialog.current.scrollTop=0;
  }
  useEffect(()=>{
   function shortcut(event){
+   if(document.querySelector('dialog[open]'))return;
    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
     event.preventDefault();
     open();
@@ -73,11 +76,25 @@ function PageSearch({nav,choose}){
    <Search size={17}/><span>Search pages</span><kbd>Ctrl K</kbd>
   </button>
   <dialog ref={dialog} className="cc-finder" aria-label="Search campus pages">
-   <div><Search size={19}/><input aria-label="Page name" placeholder="Find a campus page" value={query}
-    onChange={e=>setQuery(e.target.value)}
-    onKeyDown={e=>{if(e.key==='Enter'&&results.length){e.preventDefault();go(results[0].id);}}}/>
+   <div><Search size={19}/><input aria-label="Page name" placeholder="Try deadlines, notes or tickets" value={query}
+    role="combobox" aria-controls="campus-results" aria-expanded="true"
+    aria-activedescendant={results[cursor]?'page-'+results[cursor].id:undefined}
+    onChange={e=>{setQuery(e.target.value);setCursor(0);}}
+    onKeyDown={e=>{
+     if(!results.length)return;
+     if(e.key==='Enter'){e.preventDefault();go(results[cursor]?.id||results[0].id);}
+     if(['ArrowUp','ArrowDown'].includes(e.key)){
+      e.preventDefault();
+      const index=(cursor+(e.key==='ArrowDown'?1:-1)+results.length)%results.length;
+      setCursor(index);
+      document.getElementById('page-'+results[index].id)?.scrollIntoView({block:'nearest'});
+     }
+    }}/>
     <button aria-label="Close search" onClick={()=>dialog.current.close()}><X size={18}/></button></div>
-   {results.map(item=><button key={item.id} onClick={()=>go(item.id)}>{item.label}<ChevronRight size={16}/></button>)}
+   <section role="listbox" id="campus-results" aria-label="Matching pages">
+    {results.map((item,i)=><button role="option" aria-selected={cursor===i} id={'page-'+item.id}
+     key={item.id} onClick={()=>go(item.id)}>{item.label}<ChevronRight size={16}/></button>)}
+   </section>
    {!results.length&&<p>No matching pages. Try a shorter name.</p>}
   </dialog>
  </>;

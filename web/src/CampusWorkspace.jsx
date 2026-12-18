@@ -1,4 +1,5 @@
 import AskAI from "./AskAI.jsx";
+import {pageFromHash} from './navigation.js';
 import {Wordmark, SidebarLinks, WorkspaceHeader} from './WorkspaceNav.jsx';
 import {X} from 'lucide-react';
 import './campus-brand.css';
@@ -56,7 +57,7 @@ const requestsFor=(tab,profile)=>{
 
 export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,demoControls}){
  const nav=useMemo(()=>navigationFor(profile),[profile]);
- const [tab,setTab]=useState('overview'),[data,setData]=useState({}),[loading,setLoading]=useState(true);
+ const [tab,setTab]=useState(()=>pageFromHash(location.hash,nav)),[data,setData]=useState({}),[loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(null),[revision,setRevision]=useState(0),[menu,setMenu]=useState(false);
  const [rosters,setRosters]=useState({}),[openRoster,setOpenRoster]=useState(null);
  const [adminPages,setAdminPages]=useState({});
@@ -137,7 +138,25 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
   if(menu)sidebar.current?.querySelector('nav button[aria-current="page"]')?.focus();
   else if(focusHeading.current){focusHeading.current=false;pageHeading.current?.focus();}
  },[menu,activeTab]);
+ useEffect(()=>{
+  const restore=()=>{
+   setTab(pageFromHash(location.hash,nav));
+   setMenu(false);setNotice(null);setOpenRoster(null);
+  };
+  window.addEventListener('hashchange',restore);
+  window.addEventListener('popstate',restore);
+  return ()=>{
+   window.removeEventListener('hashchange',restore);
+   window.removeEventListener('popstate',restore);
+  };
+ },[nav]);
+ useEffect(()=>{
+  document.title=(user.demoRequest?'Demo · ':'')+titles[activeTab]+' | CampusConnect';
+  return ()=>{document.title='CampusConnect — Student access';};
+ },[activeTab,user]);
  function choose(next){
+  if(!nav.some(item=>item.id===next))return;
+  if(next!==activeTab)window.history.pushState(null,'','#'+next);
   if(menu)focusHeading.current=true;
   setTab(next);setMenu(false);window.scrollTo(0,0);setNotice(null);setOpenRoster(null);
  }
@@ -147,9 +166,9 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
  const timetableKey=timetablePreferenceKey(profile);
  const notesKey=savedNotesKey(profile);
  const assignmentKey=plannerKey(profile);
- const props={clearNotice:()=>setNotice(null),setAdminPage:(name,page)=>setAdminPages(prev=>({...prev,[name]:page})),data,profile,user,busy,call,act,register,registrationRetry,showRoster,openRoster,rosters,choose};
+ const props={askAI:prompt=>chatRef.current?.openChat(prompt),clearNotice:()=>setNotice(null),setAdminPage:(name,page)=>setAdminPages(prev=>({...prev,[name]:page})),data,profile,user,busy,call,act,register,registrationRetry,showRoster,openRoster,rosters,choose};
  const page={
-  assistant:<CampusAssistant key={profile._id} call={call}/>,
+  assistant:<CampusAssistant key={profile._id} call={call} askAI={props.askAI} demo={!!user.demoRequest}/>,
   messages:<MessagesPage key={profile._id} user={user} call={call}/>,
   overview:hasRole(profile,'student')?<StudentOverview key={assignmentKey??'overview'} assignmentKey={assignmentKey} preferenceKey={timetableKey} {...props}/>:<Overview {...props}/>,
   events:<Events {...props} busy={busy||loading} revision={revision}/>,
@@ -182,7 +201,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
  }[activeTab];
  if(profile.status!=='active')return <div className="wc-locked"><div className="wc-locked-card"><div className="wc-logo">C·</div><h1>Campus account pending</h1><p>Your university profile is {profile.status}. Privileged features will remain unavailable until your account is approved.</p><button onClick={refreshProfile}>Check approval status</button><button onClick={onSignOut}>Sign out</button>{notice&&<p>{notice.text}</p>}</div></div>;
  return <div className="wc-layout">
-  <AskAI ref={chatRef} key={profile._id}/>
+  <AskAI nav={nav} choose={choose} ref={chatRef} key={profile._id}/>
   <aside id="campus-sidebar" ref={sidebar} className={'wc-sidebar '+(menu?'open':'')}
    onKeyDown={event=>{if(menu&&event.key==='Escape'){event.preventDefault();closeMenu();}}}>
    <div className="cc-side-head"><Wordmark/>
@@ -195,7 +214,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
    <WorkspaceHeader askAI={()=>chatRef.current?.openChat()} {...{nav,activeTab,choose,menu,menuButton,profile,demoControls}}
     toggleMenu={()=>menu?closeMenu():setMenu(true)} refresh={()=>setRevision(n=>n+1)}/>
    <main className="wc-content">
-    <div className={(activeTab==='overview'&&hasRole(profile,'student'))||nav.find(item=>item.id===activeTab)?.label===titles[activeTab]?'cc-sr-only':'wc-hero'}>
+    <div className={(activeTab==='overview'&&hasRole(profile,'student'))||['marketplace','lostfound','calendar','events','announcements','fees','complaints','societies','notifications','registrations','study'].includes(activeTab)||nav.find(item=>item.id===activeTab)?.label===titles[activeTab]?'cc-sr-only':'wc-hero'}>
      <h1 key={activeTab} className="campus-enter" ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1>
     </div>
     {notice&&<div role="status" className={'wc-notice '+notice.kind}><strong>{notice.kind==='success'?'✓':'!'}</strong><p>{notice.text}</p><button aria-label="Dismiss message" onClick={()=>setNotice(null)}>×</button></div>}

@@ -1,7 +1,7 @@
 const instructions = `You are the CampusConnect study assistant for a university platform in Pakistan.
 Answer general questions, explain coursework with examples and help people navigate CampusConnect.
-Use the question's language, including Roman Urdu. Be concise, friendly and accurate. Prefer plain text and short numbered steps.
-Visitors can select Explore the full CampusConnect demo at sign-in. Its six roles use fictional data.
+Reply in English to English questions. Switch to Roman Urdu only if requested or used by the student. Match other languages when appropriate. Be concise, friendly and accurate. Prefer plain text and short numbered steps.
+When explaining navigation, use the exact English menu labels so students can jump to the correct page. Visitors can select Explore the full CampusConnect demo at sign-in. Its six roles use fictional data.
 Student menu: Overview, Explore events (register), My registrations, Announcements, Timetable,
 Academic Resources, Assignment Tracker, Study Planner, Campus Calendar, Marketplace, Lost & Found,
 Societies, Notifications, Complaints, Fees & dues, Messages, Campus assistant and My profile.
@@ -34,7 +34,7 @@ export default async function chat(req, res) {
       !Array.isArray(history) || history.length > 4 || history.length % 2 ||
       history.some(s => typeof s !== 'string' || !s.trim() || s.length > 1500))
     return fail(400, 'Invalid message');
-  const key = process.env.GEMINI_API_KEY;
+  const key = process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim();
   if (!key) return fail(503, 'AI setup incomplete');
   if (!allowed(req.headers['x-vercel-forwarded-for'] || req.socket?.remoteAddress || 'unknown'))
     return fail(429, 'Please wait a minute');
@@ -49,7 +49,8 @@ export default async function chat(req, res) {
         generationConfig:{maxOutputTokens:800,temperature:0.45}
       })
     });
-    if (!response.ok) return fail(response.status===429?429:502, 'AI unavailable');
+    if (response.status === 429) return fail(429, 'Provider limit');
+    if (!response.ok) return fail(502, 'AI unavailable');
     const data = await response.json();
     const answer = data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text).join('').trim();
     if (!answer) return fail(422, 'Please rephrase');

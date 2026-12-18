@@ -4,13 +4,13 @@ const money=n=>'PKR '+new Intl.NumberFormat('en-PK').format(Number(n)||0);
 const label={unpaid:'Unpaid',partially_recorded:'Partially recorded',paid:'Fully recorded'};
 const empty={studentEmail:'',invoiceNo:'',title:'',term:'Fall 2026',
  dueDate:'',amountPkr:''};
-export default function FeesPage({profile,call,act,busy}){
+export default function FeesPage({user,profile,call,act,busy}){
  const student=hasRole(profile,'student');
  const reviewer=hasRole(profile,'financeOfficer');
  const [mine,setMine]=useState([]);
  const [staffRows,setStaffRows]=useState([]);
- const [studentEmail,setStudentEmail]=useState('');
- const [form,setForm]=useState(empty);
+ const [studentEmail,setStudentEmail]=useState(user?.demoRequest?'student@example.test':'');
+ const [form,setForm]=useState(user?.demoRequest?{...empty,studentEmail:'student@example.test'}:empty);
  const [paymentForms,setPaymentForms]=useState({});
  const [history,setHistory]=useState({});
  const [loading,setLoading]=useState(true);
@@ -129,6 +129,7 @@ export default function FeesPage({profile,call,act,busy}){
     <h2>Fees and dues</h2>
     <p>Read-only campus invoices, due dates and payments recorded by authorized finance staff. No online payment or bank integration is available.</p>
    </div></div>
+   {user?.demoRequest&&<p className="cc-demo-note">Simulation only. Use student@example.test and fictional receipt numbers. No money moves.</p>}
    <p className="wc-fee-warning">These records are administrative entries, not an independent bank payment confirmation. For disputes or payment corrections, contact the college finance office.</p>
    {error&&<p role="alert" className="wc-complaint-error">{error}</p>}
    {student&&<div className="wc-fee-section">
@@ -158,7 +159,7 @@ export default function FeesPage({profile,call,act,busy}){
      <p>Search by student email to see published invoices.</p></div>}
    <div className="wc-divider"/>
    <h2>Issue a fee invoice</h2>
-   <p className="wc-fee-warning">Only issue actual college-approved amounts. The system does not collect money or verify receipts.</p>
+   {!user?.demoRequest&&<p className="wc-fee-warning">Only issue actual college-approved amounts. The system does not collect money or verify receipts.</p>}
    <form className="wc-form" onSubmit={issue}>
     <div className="wc-form-pair">
      <label>Student email<input type="email" required maxLength={253}

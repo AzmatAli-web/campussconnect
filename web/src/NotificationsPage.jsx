@@ -2,9 +2,10 @@ import React,{useEffect,useState} from 'react';
 import './notifications.css';
 
 const targetFor=item=>item.kind==='announcement'?'announcements':
+ item.type==='fee_update'?'fees':
  item.type==='complaint_update'?'complaints':
  item.type==='event_registration'?'registrations':
- item.type.startsWith('membership_')?'societies':null;
+ item.type?.startsWith('membership_')?'societies':null;
 
 export default function NotificationsPage({call,choose}){
  const [items,setItems]=useState([]),[cursor,setCursor]=useState(null);
@@ -58,7 +59,7 @@ export default function NotificationsPage({call,choose}){
      {items.map(item=><article key={item.kind+item.id} className={'wc-notification '+(!item.readAt?'unread':'')}>
       <div className="wc-notification-top">
        <span className="wc-kicker">{item.kind==='announcement'?'CAMPUS ANNOUNCEMENT':
-        item.type.replaceAll('_',' ').toUpperCase()}</span>
+        (item.type||'campus update').replaceAll('_',' ').toUpperCase()}</span>
        {!item.readAt&&<span className="wc-tag blue">New</span>}
       </div>
       <h3>{item.title}</h3><p>{item.body}</p>

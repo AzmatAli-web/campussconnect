@@ -128,18 +128,19 @@ export default function AcademicResourcesPage({profile,user,call,act,busy,notesK
 
  const list=items=><div className="wc-resource-grid">
   {items.map(item=><article key={item.id} className="wc-resource">
-   <div className="wc-resource-heading"><span>PDF</span>
+   <div className="wc-resource-heading"><span>{user.demoRequest?'Note':'PDF'}</span>
     <small>{item.program} · Semester {item.semester}</small>
    </div>
    <h3>{item.title}</h3>
    {item.description&&<p>{item.description}</p>}
    <div className="wc-resource-meta">
     <b>{item.courseCode}</b>
-    <span>{formatSize(item.sizeBytes)}</span>
+    <span>{user.demoRequest?'Demo note':formatSize(item.sizeBytes)}</span>
    </div>
-   <small className="wc-resource-filename">{item.fileName}</small>
+   {user.demoRequest?<details className="cc-sample-note"><summary>Read sample note</summary><p>{item.sample}</p></details>:
+    <small className="wc-resource-filename">{item.fileName}</small>}
    <div className="wc-resource-actions">
-    {item.status==='published'&&<button type="button" className="wc-primary"
+    {!user.demoRequest&&item.status==='published'&&<button type="button" className="wc-primary"
       disabled={downloading!==null} onClick={()=>openFile(item)}>
       {downloading===item.id?'Downloading…':'Download PDF'}
     </button>}
@@ -166,7 +167,7 @@ export default function AcademicResourcesPage({profile,user,call,act,busy,notesK
      try { const query=cleanResourceSearch(filter);setSelectedFilter(query);load(query); }
      catch(err){setError(err.message); }
    }}>
-    <label>Search notes<input type="search" value={filter.q} maxLength={64} placeholder="Search course PDFs…"
+    <label>Search notes<input type="search" value={filter.q} maxLength={64} placeholder="Search course notes…"
      onChange={e=>setFilter(s=>({...s,q:e.target.value}))}/></label>
     <button className="wc-primary" type="submit">Search</button>
     <button type="button" className="wc-outline" onClick={()=>{setFilter({program:'',semester:'',courseCode:'',q:''});setSelectedFilter({});load({});}}>Clear</button>
@@ -182,13 +183,13 @@ export default function AcademicResourcesPage({profile,user,call,act,busy,notesK
    </form>
    {loading?<p className="wc-resource-muted">Loading course resources…</p>:
     resources.length?<div className="wc-resource-courses">
-     <p className="wc-resource-muted" role="status">Showing {resources.length} matching {resources.length===1?'PDF':'PDFs'} (up to 100 newest results).</p>
+     <p className="wc-resource-muted" role="status">Showing {resources.length} matching {user.demoRequest?'sample notes':resources.length===1?'PDF':'PDFs'} (up to 100 newest results).</p>
      {groupCourseResources(resources).map(group=><section key={group.key} aria-label={group.course+' resources'}>
-      <h3 className="wc-course-heading">{group.program} · Semester {group.semester} · {group.course} <small>({group.items.length} {group.items.length===1?'PDF':'PDFs'})</small></h3>
+      <h3 className="wc-course-heading">{group.program} · Semester {group.semester} · {group.course} <small>({group.items.length} {user.demoRequest?'sample':group.items.length===1?'PDF':'PDFs'})</small></h3>
       {list(group.items)}
      </section>)}
     </div>:
-    <div className="wc-empty"><span>▤</span><h3>No matching course PDFs</h3>
+    <div className="wc-empty"><span>▤</span><h3>{user.demoRequest?'No matching course notes':'No matching course PDFs'}</h3>
      <p>Try another course or semester. Only published notes are visible here.</p>
     </div>}
    </>}
@@ -204,7 +205,8 @@ export default function AcademicResourcesPage({profile,user,call,act,busy,notesK
      </>}
    </>}
   </section>
-  {isTeacher&&<section className="wc-panel">
+  {isTeacher&&user.demoRequest&&<p className="cc-demo-note">These sample notes are shared with the student role. Sign in with a verified faculty account to upload PDFs.</p>}
+  {isTeacher&&!user.demoRequest&&<section className="wc-panel">
    <div className="wc-head"><div><span className="wc-kicker">VERIFIED FACULTY</span>
     <h2>Upload course notes</h2>
     <p>PDF only, up to 8 MB. Uploaded documents are campus-only and downloadable through authenticated requests.</p>

@@ -1,8 +1,9 @@
 import AskAI from "./AskAI.jsx";
+import {ArrowRight,Eye,EyeOff} from 'lucide-react';
 import {Wordmark} from './WorkspaceNav.jsx';
 import './campus-brand.css';
 import React,{useEffect,useState} from 'react';
-import {createUserWithEmailAndPassword,sendEmailVerification,getMultiFactorResolver,TotpMultiFactorGenerator,signInWithEmailAndPassword,signOut,onAuthStateChanged,reload} from 'firebase/auth';
+import {createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,getMultiFactorResolver,TotpMultiFactorGenerator,signInWithEmailAndPassword,signOut,onAuthStateChanged,reload} from 'firebase/auth';
 import {auth,firebaseConfigured} from './firebase';
 import {callApi} from './api';
 const CampusWorkspace = React.lazy(() => import('./CampusWorkspace.jsx'));
@@ -21,20 +22,49 @@ const readableError=err=>{
 export default function App(){
  const [user,setUser]=useState(null),[loading,setLoading]=useState(true);
  const [mode,setMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState('');
+ const [visible,setVisible]=useState(false);
  const [challenge,setChallenge]=useState(null),[otp,setOtp]=useState('');
  const [name,setName]=useState(''),[registrationNo,setRegistrationNo]=useState('');
  const [profile,setProfile]=useState(null),[needsProfile,setNeedsProfile]=useState(false);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  useEffect(()=>{
   if(!auth){setLoading(false);return;}
-  return onAuthStateChanged(auth,async(next)=>{
-   setUser(next);setLoading(false);setProfile(null);setNeedsProfile(false);setMessage('');setError('');
-   if(next && next.emailVerified) {
-    try{const data=await callApi('/me',next);setProfile(data);}
-    catch(err){if(err.code==='PROFILE_NOT_FOUND')setNeedsProfile(true);else setError(readableError(err));}
+  let current=true;
+  const unsubscribe=onAuthStateChanged(auth,async(next)=>{
+   setUser(next);setProfile(null);setNeedsProfile(false);setMessage('');setError('');
+   setLoading(Boolean(next?.emailVerified));
+   if(next){
+    setPassword('');setVisible(false);
+    if(next.emailVerified){
+     try{
+      const data=await callApi('/me',next);
+      if(current&&auth.currentUser===next)setProfile(data);
+     }catch(err){
+      if(!current||auth.currentUser!==next)return;
+      if(err.code==='PROFILE_NOT_FOUND')setNeedsProfile(true);
+      else setError(readableError(err));
+     }finally{if(current&&auth.currentUser===next)setLoading(false);}
+    }
    }
   });
+  return ()=>{current=false;unsubscribe();};
  },[]);
+ function changeMode(next){
+  setMode(next);setError('');setMessage('');setPassword('');setVisible(false);
+ }
+ async function resetPassword(event){
+  event.preventDefault();setBusy(true);setError('');setMessage('');
+  try{
+   await sendPasswordResetEmail(auth,email.trim());
+  }catch(err){
+   if(err.code!=='auth/user-not-found'){
+    setError(err.code==='auth/too-many-requests'?'Please wait before trying again.':'Could not request a reset. Check your email address and connection.');
+    return;
+   }
+  }finally{setBusy(false);}
+  changeMode('login');
+  setMessage('If this email has an account, check your inbox and spam folder for a reset link.');
+ }
  async function handleCredentials(e){
   e.preventDefault();setError('');setMessage('');
   if(mode==='register' && !matchesUniversity(email)){setError('Use an email from an approved domain: '+domains.join(', '));return;}
@@ -97,12 +127,20 @@ export default function App(){
   user={user} profile={profile} onSignOut={()=>signOut(auth)} onProfileChange={setProfile}
  />;
  return <main className="shell">
-  <header className="access-brand"><Wordmark/></header>
+  <header className="access-brand"><Wordmark/>
+   <div className="cc-intro"><strong>Your day on campus.</strong>
+    <p>Find your next class, keep up with deadlines and discover what’s happening at COMSATS.</p>
+   </div>
+  </header>
   {!user&&<AskAI/>}
   <section className="panel">
+   {!user&&!challenge&&<div className="cc-preview">
+    <a className="cc-try" href="?demo=1">Explore the full CampusConnect demo <ArrowRight size={17} aria-hidden="true"/></a>
+    <small>No sign-in needed. Switch between six roles with sample data.</small>
+   </div>}
    <span className="eyebrow">Campus access</span>
-   <h1>{!firebaseConfigured?'Explore CampusConnect':loading?'Loading…':!user?(mode==='login'?'Welcome back':'Create your account'):!user.emailVerified?'Verify your university email':profile?'Your student profile':'Complete your campus profile'}</h1>
-   {!user && !challenge && firebaseConfigured && !loading && <p className="intro">{mode==='login'?'Check your next class, track deadlines and find campus events.':'Use your university email to create a student profile.'}</p>}
+   <h1>{!firebaseConfigured?'Explore CampusConnect':loading?'Loading…':challenge?'Verify your sign-in':!user?(mode==='reset'?'Reset password':mode==='login'?'Welcome back':'Create your account'):!user.emailVerified?'Verify your university email':profile?'Your student profile':'Complete your campus profile'}</h1>
+   {!user && !challenge && firebaseConfigured && !loading && <p className="intro">{mode==='reset'?'Enter the email you used for CampusConnect.':mode==='login'?'Sign in to your university account.':'Use your university email to create a student profile.'}</p>}
    {!firebaseConfigured&&<p className="notice">Sign-in is currently unavailable. You can still explore campus life with a demo account.</p>}
    {error&&<p role="alert" className="error">{error}</p>}
    {message&&<p role="status" className="success">{message}</p>}
@@ -110,11 +148,18 @@ export default function App(){
     <label>Authenticator code<input required autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" value={otp} onChange={e=>setOtp(e.target.value)}/></label>
     <button disabled={busy}>Verify sign-in</button><button type="button" disabled={busy} onClick={()=>{setChallenge(null);setOtp('');}}>Cancel</button>
    </form>}
-   {firebaseConfigured&&!loading&&!user&&!challenge&&<form onSubmit={handleCredentials}>
+   {firebaseConfigured&&!loading&&!user&&!challenge&&<form onSubmit={mode==='reset'?resetPassword:handleCredentials}>
     <label>{domains.includes('gmail.com')?'Email':'University email'}<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={'student@'+(domains[0]||'university.edu.pk')}/></label>
-    <label>Password<input required minLength={6} type="password" autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)}/></label>
-    <button disabled={busy} type="submit">{busy?'Working…':mode==='login'?'Sign in':'Create account'}</button>
-    <button className="link" type="button" onClick={()=>{setMode(mode==='login'?'register':'login');setError('');setMessage('');}}>{mode==='login'?'New here? Create a student account':'Already registered? Sign in'}</button>
+    {mode!=='reset'&&<div className="cc-password">
+     <label htmlFor="campus-password">Password</label>
+     <input id="campus-password" required minLength={6} type={visible?'text':'password'} autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)}/>
+     <button className="link" type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>setVisible(v=>!v)}>
+      {visible?<EyeOff size={18}/>:<Eye size={18}/>}
+     </button>
+    </div>}
+    {mode==='login'&&<button className="link cc-forgot" type="button" disabled={busy} onClick={()=>changeMode('reset')}>Forgot password?</button>}
+    <button disabled={busy} type="submit">{busy?'Working…':mode==='reset'?'Send reset link':mode==='login'?'Sign in':'Create account'}</button>
+    <button className="link" type="button" disabled={busy} onClick={()=>changeMode(mode==='login'?'register':'login')}>{mode==='login'?'New here? Create a student account':mode==='register'?'Already registered? Sign in':'Back to sign in'}</button>
    </form>}
    {firebaseConfigured&&!loading&&user&&!user.emailVerified&&<div className="stack">
     <p>We sent a verification link to <strong>{user.email}</strong>. After opening it, return here.</p>
@@ -133,17 +178,6 @@ export default function App(){
     <button disabled={busy} type="submit">{busy?'Saving…':'Create student profile'}</button>
     <button className="link" type="button" onClick={()=>signOut(auth)}>Sign out</button>
    </form>}
-   {firebaseConfigured&&!loading&&signed&&profile&&<div className="stack">
-    <p><strong>{profile.fullName}</strong></p><p>{profile.emailNormalized}</p>
-    <p>Account: <strong>{profile.status}</strong></p>
-    <p>Roles: <strong>{(profile.activeRoles||[]).join(', ')||'none'}</strong></p>
-    <p className="notice">Authentication foundation is ready. Events and other modules will be added later.</p>
-    <button className="secondary" onClick={()=>signOut(auth)}>Sign out</button>
-   </div>}
-   {!user&&!challenge&&<div className="cc-preview">
-    <a className="cc-try" href="?demo=1">Explore the full CampusConnect demo</a>
-    <small>Try six campus roles with sample data. No account needed.</small>
-   </div>}
   </section>
   <footer>Students must verify their official university email. Faculty, Staff and Admin access requires separate authorization.</footer>
  </main>;

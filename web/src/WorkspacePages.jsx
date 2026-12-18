@@ -18,7 +18,8 @@ function unavailableRegistrationLabel(event){
 }
 function EventCard({event,registrations=[],profile,busy,register,retrying,showRoster,openRoster,rosters,privateView=false}){
  const own=myRegistration(event.id,registrations),full=eventFull(event);
- const open=event.registrationOpen===true&&!full&&event.status==='published';
+ const open=event.registrationOpen===true&&!full&&event.status==='published'&&
+  !(Date.parse(event.registrationOpensAt)>Date.now()||Date.parse(event.registrationClosesAt)<=Date.now()||Date.parse(event.startsAt)<=Date.now());
  return <article className="wc-event"><div className="wc-event-band"><span>◷ {formatDate(event.startsAt)}</span><Tag kind={own?'good':full?'warn':open?'good':'neutral'}>{own?'Registered':full?'Full':open?'Open':unavailableRegistrationLabel(event)}</Tag></div>
   <div className="wc-event-details"><h3>{event.title}</h3><p>{event.description}</p><div className="wc-event-venue">⌖ {event.venue}</div>
    <div className="wc-seats"><span>{event.confirmedCount}/{event.capacity} confirmed</span><span>{Math.max(0,event.capacity-event.confirmedCount)} seats left</span></div>
@@ -113,11 +114,13 @@ function Ticket({id,user}){
   try{setImage(await callApi('/me/event-registrations/'+id+'/ticket',user,{method:'POST'}));}
   catch(err){setError(err.message);}finally{setBusy(false);}
  }
- return <div><button disabled={busy} onClick={issue}>{image?'Refresh QR ticket':'Show QR ticket'}</button>
-  {image&&<div><img width="200" alt="Your private event check-in ticket" src={image.image}/>
+ return <div><button disabled={busy} onClick={issue}>{user.demoRequest?(image?'Refresh demo code':'Show demo code'):(image?'Refresh QR ticket':'Show QR ticket')}</button>
+  {image?.sampleCode&&<div className="cc-demo-ticket"><strong>{image.sampleCode}</strong>
+    <small>Copy this code, switch to Society Manager and open Organizer studio. Check in for this event within ten minutes.</small></div>}
+   {image?.image&&<div><img width="200" alt="Your private event check-in ticket" src={image.image}/>
    <small>Valid until {formatDate(image.expiresAt)}</small></div>}{error&&<p role="alert">{error}</p>}</div>;
 }
-function CheckIn({eventId,call}){
+function CheckIn({eventId,call,demo}){
  const [code,setCode]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false);
  const [attendance,setAttendance]=useState(null),[reportError,setReportError]=useState('');
  async function refreshAttendance(){
@@ -130,7 +133,7 @@ function CheckIn({eventId,call}){
   try{await call('/events/'+eventId+'/check-in',{method:'POST',body:{code:code.trim()}});setStatus('Attendance recorded.');setCode('');if(attendance)await refreshAttendance();}
   catch(err){setStatus(err.message);}finally{setBusy(false);}
  }
- return <><form onSubmit={submit}><label>Scan ticket with a QR reader<input required autoComplete="off" value={code} onChange={e=>setCode(e.target.value)}/></label>
+ return <><form className="cc-event-checkin" onSubmit={submit}><label>{demo?'Enter student demo code':'Scan ticket with a QR reader'}<input required autoComplete="off" value={code} onChange={e=>setCode(e.target.value)}/></label>
   <button disabled={busy}>Check in</button><p role="status">{status}</p></form>
   <button type="button" disabled={busy} onClick={async()=>{
    setBusy(true);try{await refreshAttendance();}finally{setBusy(false);}
@@ -179,7 +182,7 @@ export function Registrations({user,choose,revision}){
        <strong>{event?.title||'Event details unavailable'}</strong>
        {event&&<small>{formatDate(event.startsAt)} · {event.venue}</small>}
        <small>Registration confirmed {formatDate(receipt.confirmedAt)}</small>
-       {event&&!cancelled&&!ended&&<Ticket id={receipt.id} user={user}/>}
+       {receipt.checkedInAt?<small>Checked in {formatDate(receipt.checkedInAt)}</small>:event&&!cancelled&&!ended&&<Ticket id={receipt.id} user={user}/>}
       </div>
       <Tag kind={cancelled?'warn':state==='Upcoming'?'good':'neutral'}>{state}</Tag>
      </div>;
@@ -248,7 +251,7 @@ export function Announcements({user,revision}){
  </section>;
 }
 const blankEvent={title:'',description:'',venue:'',capacity:'50',registrationOpensAt:'',registrationClosesAt:'',startsAt:'',endsAt:'',societyId:''};
-export function Organizer({data,profile,act,call,busy,showRoster,openRoster,rosters}){
+export function Organizer({data,profile,user,act,call,busy,showRoster,openRoster,rosters}){
  const faculty=isVerifiedFaculty(profile),manager=hasRole(profile,'societyManager');
  const managed=data.managed||[],organized=data.organized||[];
  const [eventForm,setEventForm]=useState(blankEvent);
@@ -267,7 +270,11 @@ export function Organizer({data,profile,act,call,busy,showRoster,openRoster,rost
   if(success)setNotice({title:'',body:'',scope:faculty?'university':'society',societyId:''});
  }
  return <div className="wc-stack">
-  <div className="wc-metrics"><Metric icon="✦" label="Current permission" value={faculty?'Verified Faculty':'Society Manager'} detail="Approved on server"/><Metric icon="▣" label="Your events" value={organized.length} detail="Current organizer access"/><Metric icon="◈" label="Managed societies" value={manager?managed.length:'—'} detail="Active society assignments"/></div>
+  <div className="wc-metrics cc-organizer-metrics"><Metric icon="✦" label="Current permission" value={faculty?'Verified Faculty':'Society Manager'} detail={user?.demoRequest?'Demo role':'Verified access'}/><Metric icon="▣" label="Your events" value={organized.length} detail="Current organizer access"/><Metric icon="◈" label="Managed societies" value={manager?managed.length:'—'} detail="Active society assignments"/></div>
+  {user?.demoRequest&&organized.length>0&&<div className="cc-demo-note cc-organizer-link">
+   <span>Have a student demo code? Check it in below.</span>
+   <button className="wc-outline" onClick={()=>document.querySelector('.cc-event-checkin input')?.focus()}>Go to check-in</button>
+  </div>}
   <div className="wc-columns"><section className="wc-panel"><Head tag="EVENT PUBLISHING" title="Create an event" detail="Registration and event times must be chronological, with future deadlines."/>
    <form className="wc-form" onSubmit={createEvent}><label>Event title<input required minLength="3" maxLength="150" value={eventForm.title} onChange={e=>update(setEventForm,eventForm,'title',e.target.value)} placeholder="Software workshop"/></label>
     <label>Description<textarea required minLength="10" rows="3" value={eventForm.description} onChange={e=>update(setEventForm,eventForm,'description',e.target.value)} placeholder="What will students learn?"/></label>
@@ -285,7 +292,7 @@ export function Organizer({data,profile,act,call,busy,showRoster,openRoster,rost
     <button disabled={busy||(!faculty&&!managed.length)} className="wc-primary">Publish notice ↗</button>
    </form></section></div>
   <section className="wc-panel"><Head tag="AUTHORIZED ORGANIZER" title="My managed events" detail="Individual attendee details are available only to the event's current organizer or Admin."/>
-   {organized.length?<div className="wc-event-grid">{organized.map(e=><div key={e.id}><EventCard event={e} privateView profile={profile} showRoster={showRoster} openRoster={openRoster} rosters={rosters}/><CheckIn call={call} eventId={e.id}/></div>)}</div>:<Empty title="No managed events" detail="Create an event above to manage registrations and see a private roster."/>}
+   {organized.length?<div className="wc-event-grid">{organized.map(e=><div key={e.id}><EventCard event={e} privateView profile={profile} showRoster={showRoster} openRoster={openRoster} rosters={rosters}/><CheckIn demo={!!user?.demoRequest} call={call} eventId={e.id}/></div>)}</div>:<Empty title="No managed events" detail="Create an event above to manage registrations and see a private roster."/>}
   </section>
  </div>;
 }

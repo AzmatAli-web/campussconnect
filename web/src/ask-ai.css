@@ -5,7 +5,7 @@ button.ai-launch,.ai-chat form button {
 }
 button.ai-launch { position:fixed;bottom:max(18px,env(safe-area-inset-bottom));right:20px;z-index:25;box-shadow:0 5px 20px #36208042 }
 button.ai-launch:hover,.ai-chat form button:hover {background:#4026a5}
-body:has(.ai-launch) .wc-content,body:has(.ai-launch) .shell footer {padding-bottom:90px}
+body:has(.ai-launch) .shell footer {padding-bottom:90px}
 dialog.ai-chat {position:fixed;inset:auto 18px 18px auto;margin:0;padding:0;border:none;border-radius:22px;
  width:min(410px,94vw);height:min(590px,92dvh);max-height:92dvh;color:#211c40;background:white;
  box-shadow:0 20px 70px #19145140;font:15px/1.5 'DM Sans Variable',sans-serif;text-align:left}
@@ -31,3 +31,21 @@ dialog.ai-chat {position:fixed;inset:auto 18px 18px auto;margin:0;padding:0;bord
 .ai-chat button:disabled{opacity:.55;cursor:default}
 .ai-chat small{display:block;color:#625d77;padding:12px 18px;font-size:12px}
 @media(max-width:600px){dialog.ai-chat{inset:0;margin:auto}button.ai-launch{right:12px;padding:11px 15px}}
+.ai-chat .ai-tools {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ai-chat .ai-tools button {display:flex;gap:6px;font-size:13px;margin:0;font-family:inherit}
+.ai-chat form textarea.ai-long {height:clamp(72px,17dvh,144px)}
+.ai-chat .ai-feed button {font-family:inherit}
+.ai-chat .ai-feed [role=alert] {color:#9c2946}
+.ai-chat .ai-head button {font-family:inherit}
+.cc-assistant {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;align-items:start}
+.cc-assistant .wc-panel {display:grid;gap:15px;padding:26px;overflow-wrap:anywhere}
+.cc-assistant .wc-panel.cc-ask-guide {background:linear-gradient(140deg,#efebff,#fff)}
+.cc-assistant .wc-panel>svg {color:#5e42d0}
+.cc-assistant h2,.cc-assistant p {margin:0}
+.cc-assistant p,.cc-assistant small {line-height:1.55;color:#575674}
+.cc-assistant blockquote {border-left:3px solid #6952d9;margin:0 0 12px;padding:10px 16px;background:#f7f6ff}
+.cc-assistant button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;background:white;color:#4d38af;border:1px solid #e0ddf5;font-size:14px}
+.cc-assistant button:hover {background:#f4f2ff}
+.cc-assistant button.wc-primary,.cc-assistant form button {background:#593fc5;color:white}
+.cc-assistant textarea {padding:12px;border:1px solid #cdcadf;border-radius:10px;font:inherit;line-height:1.5;resize:vertical;max-width:100%;min-width:0}
+@media(max-width:970px){.cc-assistant{grid-template-columns:minmax(0,1fr)}}

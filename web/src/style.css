@@ -67,3 +67,32 @@
  .shell .cc-wordmark {align-self:flex-start;background:#e6e1ffdf;padding:6px;border-radius:12px}
 }
 .cc-preview small {display:block;text-align:center;color:#62667b;line-height:1.5;margin-top:9px;font-size:13px}
+.shell .access-brand {display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:36px;background-size:auto 59%;background-position:80% bottom}
+.shell .access-brand:before {background:linear-gradient(#e6e1ff 40%,transparent 61%)}
+.cc-intro {max-width:370px}
+.cc-intro strong {font-size:clamp(26px,2.6vw,38px);letter-spacing:-1.5px;color:#252046;line-height:1.12}
+.cc-intro p {line-height:1.55;font-size:15px;color:#49466c;margin:10px 0 0}
+.shell .cc-preview {margin:0 0 23px;padding-bottom:21px;border-bottom:1px solid #e9e8f2}
+.shell .cc-try {margin:0;display:flex;justify-content:center;align-items:center;gap:8px;color:#4930ac;background:#f1eeff}
+.shell .cc-try svg {flex:none}
+.shell .cc-try:hover {background:#e7e0ff}
+@media(min-width:681px){
+ .shell .access-brand {min-height:550px}
+ .shell .panel {padding:clamp(28px,4vw,50px)}
+}
+@media(max-width:860px) and (min-width:681px){.shell .access-brand {padding:23px;background-size:auto 51%}}
+@media(max-width:680px){
+ .cc-intro {display:none}
+ .shell .access-brand {background-size:auto 100%;background-position:right bottom}
+ .shell .access-brand:before {background:linear-gradient(90deg,#e6e1ff 15%,transparent 90%)}
+ .shell .panel {padding:23px}
+ .shell .cc-try {font-size:13px}
+}
+.cc-password {position:relative;display:grid;gap:8px;min-width:0}
+.cc-password input {padding-right:46px}
+.shell .cc-password .link {position:absolute;right:3px;bottom:2px;display:grid;place-items:center;padding:11px;min-height:40px}
+.shell .cc-forgot {padding:0;font-size:13px;justify-self:end;margin-top:-6px}
+.shell input:focus-visible {outline:3px solid #b4a7fc;outline-offset:1px}
+.shell form,.shell .panel {min-width:0}
+.shell .link {min-width:0}
+.shell .access-brand {background-position:79% bottom}

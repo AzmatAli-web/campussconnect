@@ -61,7 +61,7 @@ function Report({item,call,own,admin,busy,contact,edit,resolve,remove}){
  </article>;
 }
 const contact={helpdesk:'campus helpdesk',adminMediated:'campus administration'};
-export default function LostFoundPage({profile,call,act,busy}){
+export default function LostFoundPage({profile,call,act,busy,user}){
  const student=hasRole(profile,'student'),admin=hasRole(profile,'admin');
  const [feed,setFeed]=useState([]),[mine,setMine]=useState([]),[loading,setLoading]=useState(true);
  const [error,setError]=useState('');
@@ -102,7 +102,7 @@ export default function LostFoundPage({profile,call,act,busy}){
       locationText:data.locationText}
     }):
     call('/lost-found-items',{method:'POST',body:data}),
-   editId?'Report updated.':'Report published to your verified campus.');
+   editId?'Report updated.':user?.demoRequest?'Sample report added in this demo.':'Report published to your verified campus.');
   if(ok){setForm(empty);setEditId(null);await load();}
  }
  async function resolve(item){
@@ -148,6 +148,7 @@ export default function LostFoundPage({profile,call,act,busy}){
   {student&&<section className="wc-panel">
    <Heading tag="STUDENT REPORTER" title={editId?'Edit my report':'Report lost or found item'}
     detail="Provide a location and useful description, but do not include registration numbers, private contact details or ID card photos."/>
+   {user?.demoRequest&&!editId&&<p className="cc-demo-note">Try reporting a lost blue water bottle in the Other category, then check possible matches.</p>}
    <form className="wc-form wc-lost-form" onSubmit={publish}>
     {!editId&&<div className="wc-form-pair">
      <label>Item type<select value={form.kind} onChange={e=>update('kind',e.target.value)}>

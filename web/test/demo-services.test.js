@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createDemoCampus} from '../src/demo-campus.js';
+import {pageFromHash,searchPages} from '../src/navigation.js';
+import {navigationFor} from '../src/dashboard-domain.js';
+
+function setup(){
+ const campus=createDemoCampus();
+ const roles=Object.fromEntries(Object.keys(campus.profiles).map(role=>[role,campus.visitor(role).demoRequest]));
+ return {...roles,nav:navigationFor(campus.profiles.student)};
+}
+const post=body=>({method:'POST',body});
+const patch=body=>({method:'PATCH',body});
+
+test('routes and search stay inside the active role menu',()=>{
+ const {nav}=setup();
+ assert.equal(pageFromHash('#admin',nav),'overview');
+ assert.equal(pageFromHash('#calendar',nav),'calendar');
+ assert.equal(searchPages(nav,'tickets')[0].id,'registrations');
+ assert.equal(searchPages(nav,'homework')[0].id,'assignments');
+ assert.equal(searchPages(nav,'administration').length,0);
+});
+test('event code requires a matching organizer and event and can only be used once',async()=>{
+ const {student,faculty,societyManager}=setup();
+ const [event,other]=await student('/events');
+ const registration=await student('/events/'+event.id+'/registrations',post({}));
+ assert.ok(Date.parse(registration.confirmedAt));
+ const {sampleCode:code}=await student('/me/event-registrations/'+registration.id+'/ticket',post({}));
+ const checkIn='/events/'+event.id+'/check-in';
+ await assert.rejects(faculty(checkIn,post({code})));
+ await assert.rejects(societyManager('/events/'+other.id+'/check-in',post({code})));
+ assert.equal((await societyManager(checkIn,post({code}))).checkedIn,1);
+ await assert.rejects(societyManager(checkIn,post({code})));
+ assert.equal((await societyManager('/events/'+event.id+'/attendance')).attendancePercent,100);
+ assert.ok((await student('/me/event-registrations'))[0].checkedInAt);
+});
+test('demo merchandise respects contact consent, ownership and moderation',async()=>{
+ const {student,admin}=setup();
+ const item=await student('/marketplace',post({title:'Lecture notes',pricePkr:0,contactConsent:false}));
+ const path='/marketplace/'+item.id;
+ await assert.rejects(admin(path+'/contact'));
+ await student(path,patch({...item,contactConsent:true}));
+ assert.equal((await admin(path+'/contact')).email,'student@example.test');
+ await assert.rejects(admin(path+'/status',post({status:'sold'})));
+ await student(path+'/status',post({status:'sold'}));
+ assert.ok(!(await student('/marketplace')).some(i=>i.id===item.id));
+ const [other]=await student('/marketplace');
+ await student('/marketplace/'+other.id+'/reports',post({reason:'spam'}));
+ const [report]=await admin('/admin/marketplace/reports?status=open');
+ await admin('/admin/marketplace/reports/'+report.id+'/resolve',post({action:'archive'}));
+ assert.ok(!(await student('/marketplace')).some(i=>i.id===other.id));
+});
+test('lost and found matches related sample items and removes closed reports from search',async()=>{
+ const {student}=setup();
+ const row=await student('/lost-found-items',post({kind:'lost',category:'other',title:'Water bottle',locationText:'Auditorium'}));
+ const matches=await student('/me/lost-found-items/'+row.id+'/matches');
+ assert.equal(matches[0].item.title,'Blue water bottle');
+ assert.ok(matches[0].reasons.includes('Similar title'));
+ await student('/lost-found-items/'+row.id,patch({status:'resolved'}));
+ assert.equal((await student('/lost-found-items?kind=lost&q=water')).length,0);
+ assert.equal((await student('/me/lost-found-items'))[0].status,'resolved');
+});
+test('demo payment records are separate from live transactions and reject duplicate receipts',async()=>{
+ const {financeOfficer,student}=setup();
+ const [bill]=await financeOfficer('/finance/fees?studentEmail=student@example.test');
+ const path='/finance/fees/'+bill.id+'/payments',amount=post({amountPkr:100,receiptRef:'TEST-1'});
+ await assert.rejects(student(path,amount));
+ await financeOfficer(path,amount);
+ await assert.rejects(financeOfficer(path,amount));
+ assert.equal((await student('/me/fees'))[0].outstandingPkr,400);
+ assert.equal((await student('/me/fees/'+bill.id+'/payments')).length,1);
+ assert.equal((await setup().student('/me/fees'))[0].outstandingPkr,500);
+});
+test('saved sample notes honor course filters and faculty archive',async()=>{
+ const {student,faculty}=setup();
+ const [note]=await student('/resources?courseCode=csc303');
+ assert.match(note.sample,/JOIN/);
+ const saved='/me/saved-resources?ids='+note.id;
+ assert.equal((await student(saved)).length,1);
+ await faculty('/resources/'+note.id+'/archive',post({}));
+ assert.equal((await student(saved)).length,0);
+});

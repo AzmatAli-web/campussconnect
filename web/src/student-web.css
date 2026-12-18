@@ -37,7 +37,7 @@
 .cc-finder::backdrop {background:#1e1a4055;backdrop-filter:blur(3px)}
 .cc-finder>div {display:flex;align-items:center;gap:10px;padding:0 8px 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
 .cc-finder input {border:none;min-width:0;font-size:16px;font-weight:450}
-.cc-finder>button {width:100%;justify-content:space-between;font-size:14px}
+.cc-finder [role=option] {width:100%;justify-content:space-between;font-size:14px}
 .wc-content {padding:26px clamp(18px,3vw,46px) 46px;max-width:1460px}
 .wc-hero {padding:0;margin:0 0 20px;min-height:0}
 .wc-hero h1 {font-size:clamp(24px,2.2vw,34px);color:var(--ink);letter-spacing:-.04em}
@@ -189,3 +189,29 @@
  .cc-mail li button,.cc-slots li button {flex:auto}
  .cc-mail li,.cc-slots li {padding:12px}
 }
+.wc-topbar .cc-finder [aria-selected=true]{background:#eeeaff;color:#5138b8}
+.wc-topbar .cc-finder>div {position:sticky;top:-14px;background:#fff;padding-top:9px}
+.cc-demo-note,.cc-demo-ticket,.cc-sample-note {padding:14px 16px;border-radius:12px;background:#f1eeff;color:#483793;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.cc-sample-note summary {font-weight:650;cursor:pointer}
+.cc-sample-note p {white-space:pre-line}
+.cc-demo-ticket strong {letter-spacing:1px;user-select:all}
+.cc-demo-ticket small {display:block;color:#473e6d}
+.wc-market .wc-market-placeholder {background:linear-gradient(120deg,#efeaff,#e4ecff);color:#5543ba}
+.wc-market-card:nth-child(even) .wc-market-placeholder {background:linear-gradient(120deg,#d9f5ed,#e5f5f7);color:#21746a}
+.wc-main .wc-topbar {position:sticky;top:0;z-index:20}
+.wc-main main :is(button,input,select,textarea,summary,[tabindex]) {scroll-margin-top:112px}
+.cc-organizer-link {display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}
+.cc-event-checkin {margin:16px 0 0;gap:10px}
+.cc-event-checkin button,.cc-event-checkin+button,.wc-registration-row button {background:var(--accent);font-size:14px;padding:11px 16px}
+.cc-event-checkin p {margin:0}
+.wc-registration-row button {margin:8px 0}
+.wc-registration-row .cc-demo-ticket {display:grid;gap:6px}
+.wc-layout .cc-organizer-metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+.wc-layout .wc-metric strong {white-space:normal;overflow-wrap:anywhere}
+@media(max-width:580px){
+ .wc-layout .cc-organizer-metrics {grid-template-columns:1fr 1fr}
+ .cc-organizer-metrics .wc-metric:first-child {grid-column:1/-1}
+ .wc-topbar .cc-current {font-size:15px;white-space:normal;line-height:1.16}
+ .wc-main .wc-topbar {gap:2px}
+}
+@media(max-height:430px){.wc-main .wc-topbar{position:static}}

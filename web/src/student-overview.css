@@ -29,7 +29,7 @@
 .cc-panel-head button:hover {text-decoration:underline}
 .cc-panel p {line-height:1.55;color:var(--muted);margin:15px 0}
 .cc-panel progress {width:100%;height:10px;accent-color:var(--accent);margin-bottom:13px}
-.cc-panel:last-child {grid-column:1/-1}
+.cc-panel:last-child:nth-child(odd) {grid-column:1/-1}
 .cc-row {display:flex;align-items:center;gap:14px;padding:15px 0;min-height:76px}
 .cc-row+.cc-row {border-top:1px solid #eeeef5}
 .cc-row>small {flex:none}
@@ -85,4 +85,33 @@
  .wc-layout .cc-shortcut {flex-direction:column;align-items:start}
  .cc-row {gap:8px}
  .cc-welcome {background-position:80% bottom}
+}
+.cc-home .cc-welcome h2 {margin:12px 0 7px}
+.cc-priority {margin:0 0 20px;color:#45406d;font-size:15px;line-height:1.45;font-weight:520;overflow-wrap:anywhere}
+.cc-today-actions,.cc-saved,.cc-deadline form>div {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.wc-layout .cc-welcome .cc-quick-add {background:#ffffffcf;color:#4334a2;box-shadow:0 0 0 1px #4d3a9916}
+.cc-saved {padding:12px 16px;border-radius:12px;background:#e0f6ec;color:#115d4d;overflow-wrap:anywhere}
+.cc-saved button,.cc-deadline form>div button {margin-left:auto;background:transparent;color:inherit;padding:6px}
+.cc-deadline {width:min(425px,94vw);border:none;border-radius:20px;padding:24px;color:#272545;box-shadow:0 14px 60px #22195733}
+.cc-deadline::backdrop {background:#19143566}
+.cc-deadline h2 {margin:0;font-size:22px;letter-spacing:-.6px}
+.cc-deadline label,.cc-deadline form {min-width:0;grid-template-columns:minmax(0,1fr)}
+.cc-deadline input,.cc-deadline select {width:100%;min-width:0;background:#fff;border:1px solid #d9d8e6;border-radius:10px;padding:11px;font:inherit;font-size:16px}
+.cc-deadline button[type=submit] {background:#5840c4}
+.cc-deadline [role=alert] {color:#af2442;margin:0}
+.cc-coach {background:linear-gradient(130deg,#f8f6ff,white);padding-bottom:20px}
+.cc-coach h2 {margin:12px 0 0}
+.cc-panel.cc-coach button {background:#ede9ff;color:#4c35af;display:inline-flex;gap:8px;padding:11px 14px;font-weight:650;font-size:14px}
+.cc-home .cc-next-goals {padding-left:18px;line-height:1.65;font-size:14px}
+.cc-panel progress {border:none;border-radius:12px;overflow:hidden}
+.cc-panel progress::-webkit-progress-bar {background:#eeedfa}
+.cc-panel progress::-webkit-progress-value {background:#6852d6;border-radius:12px}
+.cc-tick {position:relative}
+.cc-tick::after {content:'';position:absolute;inset:-10px}
+@media(max-width:720px){
+ .cc-welcome>div {max-width:100%}
+ .cc-welcome .cc-priority {font-size:13px;max-width:63%;margin-bottom:14px}
+ .cc-welcome .cc-today-actions button {padding:10px;gap:5px}
+ .cc-welcome .cc-quick-add {backdrop-filter:blur(12px)}
+ .cc-welcome:before {background:linear-gradient(90deg,#e6e1ff 20%,#e6e1ffcc 50%,transparent 85%),linear-gradient(#e6e1ff 20%,transparent 45%)}
 }

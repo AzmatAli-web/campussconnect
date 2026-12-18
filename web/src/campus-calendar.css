@@ -20,3 +20,19 @@
 @media(max-width:600px){.wc-calendar-day{min-height:64px;padding:5px;border-radius:7px}.wc-calendar-counts{font-size:9px}.wc-calendar-weekdays span{font-size:10px}.wc-calendar-grid{gap:3px}.wc-calendar-toolbar>div{width:100%;justify-content:space-between}}
 
 .wc-calendar-clash{color:#792e14;background:#ffebd9;border-radius:4px;padding:2px 4px;font-weight:700;font-size:10px;max-width:100%;box-sizing:border-box}
+.wc-calendar-count.study{background:#eee9ff;color:#4a378e}
+.wc-calendar .cc-reserved{border:1px solid #bfebdb;background:#ebfbf5;color:#145943;border-radius:10px;padding:12px 16px;font-weight:600}
+.wc-calendar-legend label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px}
+.wc-calendar-legend label::after{content:"";height:9px;width:9px;background:#a8dcd8;border-radius:3px}
+.wc-calendar-legend label:nth-child(2)::after{background:#a6b6f8}
+.wc-calendar-legend label:nth-child(3)::after{background:#ffc393}
+.wc-calendar-legend label:nth-child(4)::after{background:#c1afff}
+@media(max-width:760px){
+ .wc-calendar-count>span{display:none}
+ .wc-calendar-count{border-bottom:2px solid #a8dcd8;line-height:1.2;justify-content:center;min-width:14px}
+ .wc-calendar-count.event{border-color:#a6b6f8}
+ .wc-calendar-count.assignment{border-color:#ffc393}
+ .wc-calendar-count.study{border-color:#c1afff}
+ .wc-calendar-clash{font-size:0}
+ .wc-calendar-clash::after{content:"!";font-size:11px}
+}

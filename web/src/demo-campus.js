@@ -1,3 +1,4 @@
+import {demoMessages} from './demo-messages.js';
 import {demoServices} from './demo-services.js';
 import {campusTime} from './timetable-today.js';
 import {plannerKey, todayAtCampus, writeAssignments} from './assignment-planner.js';
@@ -64,13 +65,14 @@ export function createDemoCampus() {
  profiles.student.fullName='Ayesha Khan';
  const group = {term:'Fall 2026',program:'BSE',semester:7,section:'A'};
  const society = {id:id(),name:'Computing Society',slug:'computing-society',description:'Student workshops and campus projects.',status:'active'};
+ const demoTime=(days,time)=>new Date(todayAtCampus(new Date(Date.now()+days*86400000))+'T'+time+':00+05:00').toISOString();
  const events = [{id:id(),title:'Campus project showcase',description:'Meet student teams and explore their projects.',
   venue:'CS Auditorium',capacity:40,confirmedCount:0,registrationOpen:true,status:'published',societyId:society.id,organizerId:profiles.societyManager.id,
-  startsAt:new Date(Date.now()+86400000).toISOString(),endsAt:new Date(Date.now()+93600000).toISOString()}];
+  startsAt:demoTime(1,'11:00'),endsAt:demoTime(1,'13:00')}];
  const notices = [{id:id(),title:'Welcome to CampusConnect',body:'Registration is open for the campus project showcase.',
   scope:'university',publishedAt:new Date().toISOString()}];
  events.push({...events[0],id:id(),title:'Design thinking workshop',description:'Build a prototype with the Computing Society.',venue:'Innovation Lab',
-  startsAt:new Date(Date.now()+3*86400000).toISOString(),endsAt:new Date(Date.now()+3*86400000+7200000).toISOString()});
+  startsAt:demoTime(3,'14:30'),endsAt:demoTime(3,'16:30')});
  notices.push({id:id(),title:'Extended library hours',body:'The library is open until 9 pm during exam week.',scope:'university',publishedAt:new Date(Date.now()-86400000).toISOString()});
  const registrations = [];
  const memberships = [];
@@ -78,12 +80,7 @@ export function createDemoCampus() {
  function notify(type,title,body){
   updates.unshift({id:id(),kind:'personal',type,title,body,createdAt:new Date().toISOString()});
  }
- const mailboxes=new Map();
- // The inbox uses lexicographic IDs to order pages and new messages.
- let mailSequence=0;
- const mailId=()=>(++mailSequence).toString(16).padStart(24,"0");
- const thread={id:mailId(),name:'Campus help desk',status:'accepted'};
- const messages=[{id:mailId(),body:'Welcome! The campus showcase is in the CS Auditorium.',mine:false,createdAt:new Date().toISOString()}];
+ const messageRequest=demoMessages(profiles);
  const handbook={_id:id(),title:'Campus showcase guide',reference:'Demo student handbook',audience:'campus',status:'approved',text:'The campus project showcase takes place in the CS Auditorium. Open Explore events to reserve a seat.'};
  const readTimes = new Map();
  const collections = {'/events':events,'/announcements':notices,'/societies':[society],
@@ -96,14 +93,12 @@ export function createDemoCampus() {
   })),
   '/marketplace':[{id:id(),title:'Scientific calculator',description:'Available for collection at the library.',pricePkr:1500,condition:'good',category:'electronics',status:'published'}],
   '/lost-found-items':[{id:id(),kind:'found',title:'Blue water bottle',description:'Collected after the workshop.',locationText:'CS Auditorium',category:'other',status:'open'}],
-  '/me/fees':[{id:id(),invoiceNo:'DEMO-001',title:'Lab materials',term:group.term,dueDate:new Date(Date.now()+604800000).toISOString().slice(0,10),amountPkr:500,paidPkr:0,outstandingPkr:500,status:'unpaid',studentEmail:profiles.student.email}],
+  '/me/fees':[{id:id(),invoiceNo:'DEMO-001',title:'Lab materials',term:group.term,dueDate:todayAtCampus(new Date(Date.now()+604800000)),amountPkr:500,paidPkr:0,outstandingPkr:500,status:'unpaid',studentEmail:profiles.student.email}],
   '/me/complaints':[{id:id(),category:'facilities',title:'Projector in Lab 3',description:'The display needs a replacement cable.',status:'submitted',createdAt:new Date().toISOString()}], '/admin/knowledge-sources':[handbook],
   '/admin/users':Object.values(profiles)};
  const services=demoServices({collections,profiles,registrations,id,notify});
  function visitor(role) {
   const userId=profiles[role].id;
-  if(!mailboxes.has(role))mailboxes.set(role,{threads:[{...thread}],history:[...messages],reports:[]});
-  const inbox=mailboxes.get(role);
   async function demoRequest(path,{method='GET',body={},includeMeta=false}={}) {
    const url=new URL(path,'https://campus.example');
    const route=url.pathname;
@@ -119,33 +114,7 @@ export function createDemoCampus() {
     return {answer:handbook.text,citation:{id:handbook._id,title:handbook.title,reference:handbook.reference}};
    }
    if(route==='/knowledge-sources/'+handbook._id)return handbook;
-   if(route==='/conversations'){
-    if(method==='POST'){
-     const name=body.email.trim().toLowerCase();
-     const prior=inbox.threads.find(t=>t.name===name);
-     if(prior)return prior;
-     const request={id:mailId(),name,status:'pending'};
-     inbox.threads.unshift(request);
-     return request;
-    }
-    const before=params.get('before');
-    const start=before?inbox.threads.findIndex(t=>t.id===before)+1:0;
-    return inbox.threads.slice(start,start+30).map(t=>({...t}));
-   }
-   if(route.startsWith('/conversations/')){
-    const [, ,key,action]=route.split('/');
-    const row=inbox.threads.find(t=>t.id===key);
-    if(!row)throw Error('Conversation unavailable.');
-    if(action==='block')Object.assign(row,{blockedByMe:body.blocked,paused:body.blocked});
-    if(action==='reports')inbox.reports.push({key,messageId:body.messageId});
-    if(action==='messages'){
-     if(method==='POST'&&!row.paused)inbox.history.unshift({id:mailId(),body:body.body,mine:true,createdAt:new Date().toISOString()});
-     const before=params.get('before');
-     const start=before?inbox.history.findIndex(m=>m.id===before)+1:0;
-     return inbox.history.slice(start,start+30);
-    }
-    return {...row};
-   }
+   if(route==='/conversations'||route.startsWith('/conversations/'))return messageRequest(role,route,method,body,params);
    if(route==='/notifications'){
     const announcements=notices.map(n=>({...n,kind:'announcement',createdAt:n.publishedAt}));
     const inbox=role==='student'?[...updates,...announcements]:announcements;
@@ -259,7 +228,8 @@ export function createDemoCampus() {
    const data=rows.slice((page-1)*limit,page*limit);
    return includeMeta?{data,meta:{page,limit,total:rows.length}}:data;
   }
-  return {uid:userId,demoRequest,getIdToken:async()=>{throw Error('File transfers require a signed-in campus account.');}};
+  const peer=role==='student'?'faculty':'student';
+  return {uid:userId,demoPeer:{label:demoRoles[peer],email:profiles[peer].email},demoRequest,getIdToken:async()=>{throw Error('File transfers require a signed-in campus account.');}};
  }
  return {profiles,visitor};
 }

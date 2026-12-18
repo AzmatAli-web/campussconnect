@@ -2,11 +2,11 @@ import {downloadCalendarFile} from './event-calendar.js';
 import React,{useEffect,useMemo,useState} from 'react';
 import {readAssignments} from './assignment-planner.js';
 import {chooseTimetableGroup,readTimetablePreference} from './timetable-preference.js';
-import {freeWindows,overlapDetails,conflictSummary,durationLabel,calendarDates,weeklyCalendarFile,moveCalendar,itemsOnCampusDay,calendarToday} from './campus-calendar.js';
+import {availableStudyTimes,studyDuration,overlapDetails,conflictSummary,durationLabel,calendarDates,weeklyCalendarFile,moveCalendar,itemsOnCampusDay,calendarToday} from './campus-calendar.js';
 import './campus-calendar.css';
 
 const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const labels={class:'Class',event:'Campus event',assignment:'Personal deadline'};
+const labels={class:'Class',event:'Campus event',assignment:'Personal deadline',study:'Study block'};
 const monthName=new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
 const dateName=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 const campusClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
@@ -32,6 +32,9 @@ async function currentCampusRows(call,preferenceKey,day){
  return itemsOnCampusDay(day,{slots,events});
 }
 export default function CampusCalendar({call,assignmentKey,preferenceKey}){
+ const storageKey=assignmentKey&&assignmentKey+':study-blocks';
+ const [blocks,setBlocks]=useState([]);
+ const [blockError,setBlockError]=useState('');
  const [detailKey,setDetailKey]=useState(null);
  const [today,setToday]=useState(calendarToday);
  const [view,setView]=useState('month');
@@ -44,7 +47,17 @@ export default function CampusCalendar({call,assignmentKey,preferenceKey}){
  const [eventFeed,setEventFeed]=useState(null);
  const [reload,setReload]=useState(0);
  const [conflictsOnly,setConflictsOnly]=useState(false);
- const [enabled,setEnabled]=useState({class:true,event:true,assignment:true});
+ const [enabled,setEnabled]=useState({class:true,event:true,assignment:true,study:true});
+ useEffect(()=>{
+  function load(){
+   try{setBlocks(readBlocks(storageKey));setBlockError('');}
+   catch{setBlocks([]);setBlockError('Saved study blocks could not be loaded.');}
+  }
+  load();
+  const sync=e=>{if(!e.key||e.key===storageKey)load();};
+  window.addEventListener('storage',sync);
+  return ()=>window.removeEventListener('storage',sync);
+ },[storageKey,reload]);
  useEffect(()=>{
   const sync=event=>{
    if(event.key===null||event.key===assignmentKey)setTasks(readAssignments(assignmentKey));
@@ -101,13 +114,13 @@ export default function CampusCalendar({call,assignmentKey,preferenceKey}){
  },[call,from,to,reload]);
  const matching=eventFeed?.from===from&&eventFeed?.to===to&&eventFeed?.reload===reload?eventFeed:null;
  const agenda=useMemo(()=>{
-  const catalog={slots:enabled.class?results.slots:[],events:enabled.event?(matching?.rows??[]):[],assignments:enabled.assignment?tasks:[]};
+  const catalog={blocks:enabled.study?blocks:[],slots:enabled.class?results.slots:[],events:enabled.event?(matching?.rows??[]):[],assignments:enabled.assignment?tasks:[]};
   return new Map(dates.map(date=>[date,itemsOnCampusDay(date,catalog)]));
- },[dates,results.slots,matching,tasks,enabled]);
+ },[dates,results.slots,matching,tasks,enabled,blocks]);
  const weeklyFile=useMemo(()=>{
   if(results.loading||results.errors.length||!matching||matching.error)return null;
-  return weeklyCalendarFile(selected,results.slots,matching.rows,tasks,enabled);
- },[selected,results,matching,tasks,enabled]);
+  return weeklyCalendarFile(selected,results.slots,matching.rows,tasks,enabled,Date.now(),blocks);
+ },[selected,results,matching,tasks,enabled,blocks]);
  const ready=!results.loading && !results.errors.length && matching && !matching.error;
  const conflictDays=dates.filter(day=>agenda.get(day)?.some(item=>item.conflict));
  const weeklyCount=calendarDates('week',selected).filter(day=>conflictDays.includes(day)).length;
@@ -133,7 +146,7 @@ export default function CampusCalendar({call,assignmentKey,preferenceKey}){
   <section className="wc-panel">
    <div className="wc-head"><div><span className="wc-kicker">MY CAMPUS SCHEDULE</span>
     <h2>Unified campus calendar</h2>
-    <p>Published classes and events, plus your personal unfinished deadlines. All dates and class times use Pakistan Standard Time (PKT).</p>
+    <p>Classes, events, deadlines and study blocks in Pakistan time (PKT). The weekly export includes only the categories you select.</p>
    </div></div>
    <div className="wc-calendar-toolbar">
     <div role="group" aria-label="Calendar view">
@@ -171,24 +184,28 @@ export default function CampusCalendar({call,assignmentKey,preferenceKey}){
    <div className="wc-calendar-weekdays" aria-hidden="true">{weekdays.map(day=><span key={day}>{day}</span>)}</div>
    <div className="wc-calendar-grid" role="group" aria-label={view==='month'?'Month dates':'Week dates'}>
     {dates.map(date=>{
-     const count={class:0,event:0,assignment:0};
+     const count={class:0,event:0,assignment:0,study:0};
      for(const item of agenda.get(date)??[])count[item.kind]++;
      const outside=view==='month'&&date.slice(0,7)!==anchor.slice(0,7);
      return <button type="button" key={date}
       className={'wc-calendar-day'+(outside?' outside':'')+(date===selected?' selected':'')+(date===today?' today':'')}
-      aria-pressed={date===selected} aria-label={displayDate(date,dateName)+(conflictDays.includes(date)?', scheduling conflict':'')}
+      aria-pressed={date===selected} aria-label={displayDate(date,dateName)+(conflictDays.includes(date)?', scheduling conflict':'')+
+       Object.entries(count).filter(([,n])=>n).map(([kind,n])=>', '+n+' '+labels[kind]).join('')}
       onClick={()=>setSelected(date)}>
       <span className="wc-calendar-number">{Number(date.slice(-2))}</span>
       {conflictDays.includes(date)&&<span className="wc-calendar-clash">Conflict</span>}
       <span className="wc-calendar-counts">
        {Object.entries(count).filter(([,n])=>n>0).map(([kind,n])=>
-        <span className={'wc-calendar-count '+kind} key={kind}>{n} {labels[kind]}</span>)}
+        <span className={'wc-calendar-count '+kind} key={kind}>{n} <span>{labels[kind]}</span></span>)}
       </span>
      </button>;
     })}
    </div>
   </section>
-  {ready&&<FreeTimeFinder verifyDay={day=>currentCampusRows(call,preferenceKey,day)} storageKey={assignmentKey && assignmentKey+":study-blocks"} selected={selected} slots={results.slots} events={matching.rows} onSelect={setSelected}/>}
+  {blockError&&<p role="alert">{blockError}</p>}
+  {ready&&!blockError&&<FreeTimeFinder verifyDay={day=>currentCampusRows(call,preferenceKey,day)}
+    storageKey={storageKey} blocks={blocks} setBlocks={setBlocks} selected={selected}
+    slots={results.slots} events={matching.rows} onSelect={jump}/>}
   <section className="wc-panel" aria-label="Selected day agenda">
    <div className="wc-head"><div><span className="wc-kicker">DAY AGENDA</span>
     <h2>{displayDate(selected,dateName)}</h2><p>Personal deadlines do not represent official faculty submissions.</p></div></div>
@@ -209,66 +226,61 @@ export default function CampusCalendar({call,assignmentKey,preferenceKey}){
  </div>;
 }
 
-function FreeTimeFinder({verifyDay,storageKey,selected,slots,events,onSelect}){
- const [blocks,setBlocks]=useState([]);
+function FreeTimeFinder({verifyDay,storageKey,blocks,setBlocks,selected,slots,events,onSelect}){
+ const [now,setNow]=useState(Date.now);
+ const [notice,setNotice]=useState('');
+ useEffect(()=>{
+  const sync=()=>setNow(Date.now());
+  const timer=window.setInterval(sync,30000);
+  window.addEventListener('focus',sync);
+  return ()=>{window.clearInterval(timer);window.removeEventListener('focus',sync);};
+ },[]);
+ useEffect(()=>{setEditing(null);setNotice('');setError('');},[selected]);
  const [editing,setEditing]=useState(null);
  const [moving,setMoving]=useState(false);
  const [topic,setTopic]=useState('');
  const [minutes,setMinutes]=useState(30);
  const [error,setError]=useState('');
- const [loaded,setLoaded]=useState(false);
- useEffect(()=>{
-  function load(){
-   try{setBlocks(readBlocks(storageKey));setLoaded(true);setError('');}
-   catch{setLoaded(false);setError('Saved study blocks could not be loaded.');}
-  }
-  load();
-  const sync=e=>{if(!e.key||e.key===storageKey)load();};
-  window.addEventListener('storage',sync);
-  return ()=>window.removeEventListener('storage',sync);
- },[storageKey]);
- async function move(original,gap){
-  setMoving(true);
+ async function save(block,original=null,remove=false){
+  setMoving(true);setError('');setNotice('');
   try{
-   const rows=await verifyDay(gap.day);
-   const end=gap.start+original.end-original.start;
+   const rows=remove?[]:await verifyDay(calendarToday(new Date(block.start)));
    const commit=()=>{
     const current=readBlocks(storageKey);
-    const source=current.find(row=>row.id===original.id);
     setBlocks(current);
-    if(!source||source.start!==original.start||source.end!==original.end||source.title!==original.title)
-     throw new Error('The original block changed. Reopen it to reschedule.');
-    if([...rows,...current.filter(row=>row.id!==source.id)].some(row=>row.start<end&&row.end>gap.start))
-     throw new Error('The new time is occupied. Choose another gap.');
-    const next=current.map(row=>row.id===source.id?{...row,start:gap.start,end}:row);
+    if(original){
+     const source=current.find(row=>row.id===original.id);
+     if(!source||source.start!==original.start||source.end!==original.end||source.title!==original.title)
+      throw new Error('The original block changed. Reopen it and try again.');
+    }
+    const next=current.filter(row=>row.id!==original?.id);
+    if(!remove){
+     if(block.start<=Date.now()){
+      setNow(Date.now());throw new Error('That start time has passed. Choose a later time.');
+     }
+     if([...rows,...next].some(row=>row.start<block.end&&row.end>block.start))
+      throw new Error('The new time is occupied. Choose another gap.');
+     next.push(block);
+    }
     localStorage.setItem(storageKey,JSON.stringify(next));
-    setBlocks(next);setError('');setEditing(null);
+    setBlocks(next);setEditing(null);
+    if(!original)setTopic('');
+    setNotice(remove?'Study block cancelled.':(original?'Rescheduled for ':'Reserved for ')+
+     dateName.format(block.start)+' · '+shortTime(block.start)+'–'+shortTime(block.end)+' PKT');
    };
    if(navigator.locks)await navigator.locks.request(storageKey,commit);else commit();
-  }catch(err){setError(err.message||'Could not reschedule the study block.');}
+  }catch(err){setError(err.message||'Study blocks could not be saved on this device.');}
   finally{setMoving(false);}
- }
- async function change(block,remove=false){
-  const save=()=>{
-   const current=readBlocks(storageKey);
-   if(!remove&&current.some(row=>row.start<block.end&&row.end>block.start)){
-    setBlocks(current);setError('This time is already reserved. Choose another gap.');return;
-   }
-   const next=remove?current.filter(row=>row.id!==block.id):[...current,block];
-   localStorage.setItem(storageKey,JSON.stringify(next));
-   setBlocks(next);setError('');
-  };
-  try{if(navigator.locks)await navigator.locks.request(storageKey,save);else save();}
-  catch{setError('Study blocks could not be saved on this device.');}
  }
  const [minimum,setMinimum]=useState(30);
  const [period,setPeriod]=useState('08-18');
  const week=calendarDates('week',selected);
  const [from,to]=period.split('-');
+ const minLength=editing?minimum:Math.max(minimum,minutes);
  const gaps=week.flatMap(day=>{
   const rows=itemsOnCampusDay(day,{slots,events});
-  return freeWindows([...rows,...blocks],Date.parse(day+'T'+from+':00:00+05:00'),
-   Date.parse(day+'T'+to+':00:00+05:00'),minimum).map(gap=>({...gap,day}));
+  return availableStudyTimes([...rows,...blocks],Date.parse(day+'T'+from+':00:00+05:00'),
+   Date.parse(day+'T'+to+':00:00+05:00'),minLength,now).map(gap=>({...gap,day}));
  });
  const today=gaps.filter(gap=>gap.day===selected);
  const total=gaps.reduce((sum,gap)=>sum+gap.end-gap.start,0);
@@ -276,34 +288,38 @@ function FreeTimeFinder({verifyDay,storageKey,selected,slots,events,onSelect}){
  const weekStart=Date.parse(week[0]+'T00:00:00+05:00');
  const scheduled=blocks.filter(block=>block.start>=weekStart&&block.start<weekStart+7*86400000).sort((a,b)=>a.start-b.start);
  const next=gaps.find(gap=>gap.day>selected);
+ const past=selected<calendarToday(new Date(now));
+ const nextWeek=moveCalendar('week',week[0],1);
  const shortTime=t=>clock(t).slice(0,5);
  return <section className="wc-panel cc-slots" aria-label="Free-time finder">
   <h2>Free-time finder</h2>
-  <p>Based on your timetable and published campus events. All times are in PKT.</p>
+  <p>Upcoming gaps between classes, events and saved study blocks. All times are in PKT.</p>
   <div className="wc-calendar-toolbar">
    <label>Minimum gap <select value={minimum} onChange={e=>setMinimum(Number(e.target.value))}>
     {[15,30,60,90].map(n=><option key={n} value={n}>{n} minutes</option>)}
    </select></label>
    <label>Search hours <select value={period} onChange={e=>setPeriod(e.target.value)}>
-    {['08-18','08-12','12-18'].map(value=><option key={value} value={value}>{value.replace('-','–')+' PKT'}</option>)}
+    {['08-18','08-12','12-18','18-22','08-22'].map(value=><option key={value} value={value}>{value.replace('-',':00–')+':00 PKT'}</option>)}
    </select></label>
   </div>
   {error&&<p role="alert">{error}</p>}
-  {loaded&&<>
+  {notice&&<p role="status" className="cc-reserved">{notice}</p>}
   <h3>Schedule a study block</h3>
-  <p>Choose a gap below to reserve its start. Blocks are saved for your account on this device.</p>
+  <p>Reserve the start of a gap. Your study blocks are saved on this device.</p>
   <div className="cc-study-fields"><label>Study topic <input maxLength={80} value={topic} placeholder="Personal study" onChange={e=>setTopic(e.target.value)}/></label>
   <label>Block length <select value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>
    {[15,30,60,90].map(n=><option key={n} value={n}>{n} minutes</option>)}
   </select></label></div>
   <h3>Free on {displayDate(selected,dateName)}</h3>
-  {today.length?<ul>{today.map(gap=><li key={gap.start}><div><strong>{shortTime(gap.start)}–{shortTime(gap.end)}</strong> · {durationLabel(gap.end-gap.start)}</div>
-   <button type="button" disabled={!storageKey||gap.end-gap.start<minutes*60000}
-    onClick={()=>change({id:crypto.randomUUID(),title:topic.trim()||'Personal study',start:gap.start,end:gap.start+minutes*60000})}>Reserve {minutes} min</button></li>)}</ul>:
-   <p>No gaps match these settings on this day.</p>}
-  <p>Matching free time this week: {durationLabel(total)}</p>
-  {longest&&<p>Longest gap this week: {displayDate(longest.day,dateName)}, {shortTime(longest.start)}–{shortTime(longest.end)} · {durationLabel(longest.end-longest.start)}</p>}
-  <button className="wc-outline" disabled={!next} onClick={()=>onSelect(next.day)}>Next available day this week</button>
+  {today.length?<ul>{today.map(gap=><li key={gap.start}><div><strong>{shortTime(gap.start)}–{shortTime(gap.end)}</strong> · {studyDuration(gap.end-gap.start)}</div>
+   <button type="button" disabled={!storageKey||moving||gap.end-gap.start<minutes*60000}
+    onClick={()=>save({id:crypto.randomUUID(),title:topic.trim()||'Personal study',start:gap.start,end:gap.start+minutes*60000})}>Reserve {minutes} min</button></li>)}</ul>:
+   <p>{past?'This date has passed. Choose today or a future date.':'No upcoming gaps fit this session. Try a shorter block or different search hours.'}</p>}
+  <p>Free time remaining this week · <strong>{studyDuration(total)}</strong></p>
+  {longest&&<p>Longest available gap · {displayDate(longest.day,dateName)}, {shortTime(longest.start)}–{shortTime(longest.end)} · {studyDuration(longest.end-longest.start)}</p>}
+  {next?<button className="wc-outline" onClick={()=>onSelect(next.day)}>Next available day this week</button>:
+   past?<button className="wc-outline" onClick={()=>onSelect(calendarToday())}>Go to today</button>:
+   nextWeek&&<button className="wc-outline" onClick={()=>onSelect(nextWeek)}>Find time next week</button>}
   <h3>Study blocks this week</h3>
   {scheduled.length?<ul>{scheduled.map(block=><li key={block.id}>
    <div><strong>{block.title}</strong><br/>{dateName.format(block.start)} · {shortTime(block.start)}–{shortTime(block.end)} PKT</div>
@@ -311,12 +327,11 @@ function FreeTimeFinder({verifyDay,storageKey,selected,slots,events,onSelect}){
    {editing===block.id&&<fieldset><legend>Choose a new gap this week</legend>
     {gaps.filter(gap=>gap.end-gap.start>=block.end-block.start).length===0&&<p>No matching gap this week.</p>}
     {gaps.filter(gap=>gap.end-gap.start>=block.end-block.start).map(gap=>
-     <button type="button" key={gap.start} disabled={moving} onClick={()=>move(block,gap)}>
+     <button type="button" key={gap.start} disabled={moving} onClick={()=>save({...block,start:gap.start,end:gap.start+block.end-block.start},block)}>
       Move to {gap.day} · {clock(gap.start)}–{clock(gap.start+block.end-block.start)} PKT</button>)}
    </fieldset>}
-   <button type="button" disabled={moving} aria-label={'Cancel '+block.title} onClick={()=>change(block,true)}>Cancel</button>
+   <button type="button" disabled={moving} aria-label={'Cancel '+block.title} onClick={()=>save(block,block,true)}>Cancel</button>
   </li>)}</ul>:<p>No study blocks scheduled this week.</p>}
-  </>}
  </section>;
 }
 
@@ -324,6 +339,6 @@ function readBlocks(key){
  if(!key)return [];
  const rows=JSON.parse(localStorage.getItem(key)??'[]');
  if(!Array.isArray(rows)||!rows.every(row=>row&&typeof row.id==='string'&&typeof row.title==='string'&&
-  Number.isFinite(row.start)&&Number.isFinite(row.end)&&row.end>row.start))throw new Error('Invalid study blocks');
+  Number.isSafeInteger(row.start)&&Number.isSafeInteger(row.end)&&row.end<=8640000000000000&&row.end>row.start))throw new Error('Invalid study blocks');
  return rows;
 }

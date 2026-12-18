@@ -106,3 +106,35 @@ test('resource links saved in one demo tab still refer to the same notes after r
  const [restored]=await setup().student('/me/saved-resources?ids='+note.id);
  assert.equal(restored.title,note.title);
 });
+
+test('demo conversations require acceptance and isolate each thread, role and browser',async()=>{
+ const {student,faculty,admin}=setup();
+ const thread=await student('/conversations',post({email:'faculty@example.test'}));
+ const path='/conversations/'+thread.id;
+ assert.equal(thread.status,'pending');
+ assert.equal((await faculty(path)).incoming,true);
+ await assert.rejects(student(path,patch({status:'accepted'})));
+ await assert.rejects(student(path+'/messages',post({body:'Too early'})));
+ await assert.rejects(admin(path));
+ await assert.rejects(setup().student(path));
+ await faculty(path,patch({status:'accepted'}));
+ const message=post({body:'Review SQL joins',clientId:'one'});
+ const sent=await student(path+'/messages',message);
+ await student(path+'/messages',message);
+ assert.equal((await faculty(path)).unread,1);
+ const received=await faculty(path+'/messages');
+ assert.equal(received.length,1);
+ assert.equal(received[0].mine,false);
+ assert.equal(received[0].body,'Review SQL joins');
+ await faculty(path+'/read',patch({ids:[sent.id]}));
+ assert.equal((await faculty(path)).unread,0);
+ const help=(await student('/conversations')).find(t=>t.name==='Campus help desk');
+ assert.ok((await student('/conversations/'+help.id+'/messages')).every(m=>m.body!=='Review SQL joins'));
+ await student(path+'/block',patch({blocked:true}));
+ await faculty(path+'/block',patch({blocked:false}));
+ assert.ok((await faculty(path)).paused);
+ await assert.rejects(faculty(path+'/messages',post({body:'Blocked'})));
+ await student(path+'/block',patch({blocked:false}));
+ await faculty(path+'/messages',post({body:'Start with INNER JOIN.'}));
+ assert.equal((await student(path+'/messages'))[0].body,'Start with INNER JOIN.');
+});

@@ -530,10 +530,22 @@ test('real React workspace: two students share event counts, never receipts or r
   await a.getByRole('region',{name:'Selected day agenda'}).getByText('Scheduling conflict',{exact:true}).first().waitFor();
   await a.getByLabel('Show conflicts only in agenda').uncheck();
   const finder=a.getByRole('region',{name:'Free-time finder'});
+  await finder.getByText(/This date has passed/).waitFor();
+  assert.equal(await finder.getByRole('button',{name:/^Reserve/}).count(),0);
+  await a.getByRole('button',{name:'Next month'}).click();
+  await a.getByRole('group',{name:'Month dates'}).getByRole('button').first().click();
+  await a.getByText('Calendar page two',{exact:true}).waitFor();
   await finder.getByLabel('Study topic').fill('Algorithms revision');
   await finder.getByLabel('Block length').selectOption('15');
   await finder.getByRole('button',{name:'Reserve 15 min'}).first().click();
   await finder.getByText('Algorithms revision',{exact:true}).waitFor();
+  const agenda=a.getByRole('region',{name:'Selected day agenda'});
+  await agenda.getByText('Algorithms revision',{exact:true}).waitFor();
+  const studyFilter=a.getByRole('group',{name:'Calendar categories'}).getByLabel('Study block');
+  await studyFilter.uncheck();
+  await agenda.getByText('Algorithms revision',{exact:true}).waitFor({state:'hidden'});
+  await studyFilter.check();
+  await agenda.getByText('Algorithms revision',{exact:true}).waitFor();
   const readStudy=()=>a.evaluate(()=>{
     const key=Object.keys(localStorage).find(key=>key.endsWith(':study-blocks'));
     return {key,rows:JSON.parse(localStorage.getItem(key))};

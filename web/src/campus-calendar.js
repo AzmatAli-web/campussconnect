@@ -50,7 +50,7 @@ export function eventCampusStamp(value){
  const parts=Object.fromEntries(eventClock.formatToParts(date).map(({type,value})=>[type,value]));
  return {day:[parts.year,parts.month,parts.day].join('-'),time:parts.hour+':'+parts.minute};
 }
-export function itemsOnCampusDay(day,{slots=[],events=[],assignments=[]}={}){
+export function itemsOnCampusDay(day,{slots=[],events=[],assignments=[],blocks=[]}={}){
  if(!Number.isFinite(dateMs(day)))return [];
  const midnight=Date.parse(day+'T00:00:00+05:00');
  const weekday=(new Date(day+'T00:00:00Z').getUTCDay()+6)%7+1;
@@ -71,6 +71,11 @@ export function itemsOnCampusDay(day,{slots=[],events=[],assignments=[]}={}){
    start:Math.max(midnight,Date.parse(event.startsAt)),end:Math.min(midnight+dayMs,Date.parse(event.endsAt)),
    time:continuing?'':stamp.time,detail:[continuing?'Continues from an earlier day':'',event.venue].filter(Boolean).join(' · ')});
  }
+ for(const block of blocks){
+  if(!(block.start>=midnight&&block.start<midnight+dayMs&&block.end>block.start))continue;
+  items.push({id:'study:'+block.id,kind:'study',title:block.title,start:block.start,end:block.end,
+   time:eventCampusStamp(block.start).time,detail:'Until '+eventCampusStamp(block.end).time+' · Personal study'});
+ }
  for(const item of assignments){
   if(item?.done!==false||item.due!==day)continue;
   items.push({id:'assignment:'+item.id,kind:'assignment',title:item.title,
@@ -85,13 +90,13 @@ export function itemsOnCampusDay(day,{slots=[],events=[],assignments=[]}={}){
   }
   if(!latestEnd || item.end>latestEnd.end)latestEnd=item;
  }
- const rank={class:0,event:1,assignment:2};
+ const rank={class:0,event:1,study:2,assignment:3};
  return items.sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')
   ||rank[a.kind]-rank[b.kind]||a.title.localeCompare(b.title));
 }
 export function calendarToday(now=new Date()){return todayAtCampus(now);}
 
-export function weeklyCalendarFile(selected,slots,events,assignments,enabled,now=Date.now()){
+export function weeklyCalendarFile(selected,slots,events,assignments,enabled,now=Date.now(),blocks=[]){
  const dates=calendarDates('week',selected);
  if(!dates.length||dates.some(day=>!day))return null;
  const start=Date.parse(dates[0]+'T00:00:00+05:00'),end=start+7*dayMs;
@@ -114,6 +119,10 @@ export function weeklyCalendarFile(selected,slots,events,assignments,enabled,now
   const from=Date.parse(event.startsAt),to=Date.parse(event.endsAt);
   if(event.status==='published'&&from<end&&to>start&&to>from)
    entry(event.id,'events',event.title,['DTSTART:'+utc(from),'DTEND:'+utc(to)],event.venue);
+ }
+ if(enabled.study)for(const block of blocks){
+  if(block.start>=start&&block.start<end&&block.end>block.start&&Number.isFinite(new Date(block.end).valueOf()))
+   entry(block.id,'study',block.title,['DTSTART:'+utc(block.start),'DTEND:'+utc(block.end)]);
  }
  if(enabled.assignment)for(const task of assignments){
   if(task.done===false&&dates.includes(task.due)){
@@ -169,4 +178,17 @@ export function freeWindows(items,start,end,minimumMinutes){
  }
  addGap(end);
  return gaps;
+}
+
+// Round inward so minute-precision labels never promise a partial minute.
+export function availableStudyTimes(items,start,end,minimumMinutes,now){
+ const nextFive=(Math.floor(now/300000)+1)*300000;
+ const windows=freeWindows(items,Math.max(start,nextFive),end,minimumMinutes);
+ return windows.map(gap=>({start:Math.ceil(gap.start/60000)*60000,end:Math.floor(gap.end/60000)*60000}))
+  .filter(gap=>gap.end-gap.start>=minimumMinutes*60000);
+}
+
+export function studyDuration(ms){
+ const mins=Math.floor(ms/60000),hours=Math.floor(mins/60);
+ return hours?hours+' hr'+(mins%60?' '+mins%60+' min':''):mins+' min';
 }

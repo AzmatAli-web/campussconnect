@@ -215,3 +215,13 @@
  .wc-main .wc-topbar {gap:2px}
 }
 @media(max-height:430px){.wc-main .wc-topbar{position:static}}
+.cc-mail .cc-demo-peer{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px;background:#f5f3ff;border-radius:12px}
+.cc-mail .cc-demo-peer small{flex:1 1 280px}
+.cc-mail ol{grid-template-columns:minmax(0,1fr)}
+.cc-mail ol li{max-width:min(85%,670px);width:fit-content;gap:8px 16px;line-height:1.55}
+.cc-mail ol li.cc-incoming{border-bottom-left-radius:3px}
+.cc-mail ol li.cc-outgoing{justify-self:end;background:#efebff;border-color:#e5deff;border-bottom-right-radius:3px}
+.cc-mail ol li strong{font-size:14px;color:#5039a4}
+.cc-mail ol li button{font-size:13px;min-height:36px;padding:6px 10px}
+.cc-mail form.cc-compose textarea{min-height:76px;resize:vertical;line-height:1.45}
+@media(max-width:600px){.cc-mail ol li{max-width:96%}.cc-mail .cc-demo-peer button{width:100%}}

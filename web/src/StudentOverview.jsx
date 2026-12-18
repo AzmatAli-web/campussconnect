@@ -179,7 +179,7 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
     <h2>Plan a study session</h2>
     <p>Start with a draft based on your workload. Review it before sending to Gemini.</p>
     <button onClick={()=>askAI('Help me plan a 45-minute study session. I have '+open+' open assignment'+(open===1?'':'s')+' and '+remaining.length+' remaining study goal'+(remaining.length===1?'':'s')+' this week.'+
-     (deadlines.length?' My nearest assignment is marked “'+countdownLabel(deadlines[0],today)+'”.':'')+' Give 4 timed steps with a break and self-check. Focus on the work itself. Keep it under 110 words.')}>
+     (deadlines.length?' My nearest assignment is marked “'+countdownLabel(deadlines[0],today)+'”.':'')+' Split the 45 minutes into timed steps including a break and self-check. Focus on the work itself. Keep it under 110 words.')}>
      Draft my plan <ArrowRight size={16}/></button>
    </section>
   </div>

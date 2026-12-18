@@ -5,7 +5,7 @@ export function pageFromHash(hash,nav){
 }
 const keywords={
  calendar:'schedule free time available gap study blocks',timetable:'schedule courses lectures classes room',
- study:'weekly goals revision goals',resources:'notes lecture slides pdf books',
+ study:'weekly goals revision focus timer pomodoro session',resources:'notes lecture slides pdf books',
  assignments:'homework deadlines tasks due dates',events:'workshops register seminars',
  registrations:'my events tickets qr attendance',messages:'inbox chat conversation',
  assistant:'ai gemini ask help chatbot sources',complaints:'support problem issue report',

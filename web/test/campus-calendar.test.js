@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {freeWindows,overlapDetails,conflictSummary,durationLabel,weeklyCalendarFile,addCampusDays,campusWeekStart,calendarDates,moveCalendar,eventCampusStamp,itemsOnCampusDay,calendarToday} from '../src/campus-calendar.js';
+import {availableStudyTimes,studyDuration,freeWindows,overlapDetails,conflictSummary,durationLabel,weeklyCalendarFile,addCampusDays,campusWeekStart,calendarDates,moveCalendar,eventCampusStamp,itemsOnCampusDay,calendarToday} from '../src/campus-calendar.js';
 
 test('Monday-based weeks and 42-day month grid cross year boundaries cleanly',()=>{
  assert.equal(campusWeekStart('2026-11-23'),'2026-11-23');
@@ -112,4 +112,31 @@ test('boundary months include valid dates from the adjacent year',()=>{
  assert.equal(calendarDates('month','2000-01-01')[0],'1999-12-27');
  assert.equal(calendarDates('month','2099-12-31').at(-1),'2100-01-10');
  assert.equal(moveCalendar('week','2000-01-02',-1),null);
+});
+
+test('reservations start in the future and never overstate gaps with fractional minutes',()=>{
+ const minute=60000,now=62*minute;
+ assert.deepEqual(availableStudyTimes([],0,62*minute,15,now),[]);
+ assert.deepEqual(availableStudyTimes([],0,95*minute,30,now),[{start:65*minute,end:95*minute}]);
+ const rows=[{start:95*minute-1,end:100*minute+1}];
+ assert.deepEqual(availableStudyTimes(rows,0,131*minute,30,now),[{start:101*minute,end:131*minute}]);
+ assert.equal(studyDuration(90*minute),'1 hr 30 min');
+ assert.equal(studyDuration(60*minute),'1 hr');
+ assert.equal(studyDuration(15*minute),'15 min');
+});
+
+test('personal blocks belong to their PKT date, flag new clashes and respect the export filter',()=>{
+ const start=Date.parse('2027-01-04T04:30:00Z');
+ const block={id:'sample',start,end:start+1800000,title:'Revision, part 1'};
+ const slots=[{id:'slot',courseTitle:'Lab',dayOfWeek:1,startTime:'09:00',endTime:'10:00'}];
+ const rows=itemsOnCampusDay('2027-01-04',{slots,blocks:[block]});
+ assert.equal(rows.length,2);
+ assert.ok(rows.every(r=>r.conflict));
+ assert.equal(rows[1].time,'09:30');
+ assert.equal(itemsOnCampusDay('2027-01-05',{blocks:[block]}).length,0);
+ const file=enabled=>weeklyCalendarFile('2027-01-04',slots,[],[],enabled,start,[block]);
+ assert.equal(file({study:false}),null);
+ assert.match(file({study:true}).contents,/DTSTART:20270104T043000Z/);
+ assert.ok(file({study:true}).contents.includes('SUMMARY:Revision\\, part 1'));
+ assert.doesNotMatch(file({class:true}).contents,/Revision/);
 });

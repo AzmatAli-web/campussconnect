@@ -96,3 +96,6 @@
 .shell form,.shell .panel {min-width:0}
 .shell .link {min-width:0}
 .shell .access-brand {background-position:79% bottom}
+.cc-load-failed {max-width:460px;margin:12vh auto;background:white;padding:24px;border-radius:18px;border:1px solid #e6e6ef}
+.cc-load-failed button {background:#5742c7;margin:6px 8px 0 0}
+.cc-load-failed p {color:#545270;line-height:1.5}

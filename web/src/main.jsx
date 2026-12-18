@@ -1,3 +1,4 @@
+import LoadBoundary from './LoadBoundary.jsx';
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 const App = React.lazy(() => import('./App.jsx'));
@@ -9,7 +10,7 @@ import './style.css';
 const isLocalTestLab=TestLab
  &&new URLSearchParams(window.location.search).get('test-lab')==='1';
 createRoot(document.getElementById('root')).render(
- <React.StrictMode><React.Suspense fallback={<p role="status">Loading CampusConnect…</p>}>
+ <React.StrictMode><LoadBoundary><React.Suspense fallback={<p role="status">Loading CampusConnect…</p>}>
   {isLocalTestLab?<TestLab/>:new URLSearchParams(location.search).get('demo')==='1'?<PortfolioDemo/>:<App/>}
- </React.Suspense></React.StrictMode>
+ </React.Suspense></LoadBoundary></React.StrictMode>
 );

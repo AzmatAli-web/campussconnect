@@ -11,3 +11,24 @@
 .wc-study-goals small{color:#50677a}
 .wc-study-goals .wc-planner-actions{display:flex;flex-wrap:wrap;gap:8px}
 .wc-study-goals button{min-height:44px}
+.wc-layout .cc-focus {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;background:linear-gradient(118deg,#f0edff,#fafaff)}
+.cc-focus h2,.cc-focus button,.cc-clock,.cc-durations {display:flex;align-items:center;justify-content:center;gap:7px}
+.cc-focus h2 {justify-content:flex-start;margin:0;font-size:20px;letter-spacing:-.6px}
+.cc-focus p {font-size:14px;line-height:1.45;color:#525172;margin:5px 0 0}
+.cc-focus button {min-height:40px;padding:10px 13px;font:650 14px 'DM Sans Variable',sans-serif;border-radius:10px}
+.cc-clock,.cc-durations {flex-wrap:wrap}
+.cc-durations button {background:white;color:#4f4685;box-shadow:0 0 0 1px #e0dff3}
+.cc-durations button[aria-pressed=true]{background:#31295e;color:white;opacity:1}
+.cc-clock {justify-content:flex-start}
+.cc-clock strong {font-size:34px;font-variant-numeric:tabular-nums;letter-spacing:-1px;margin-right:10px}
+.cc-focus-extra {justify-self:end}
+.wc-study-planner .wc-study-progress progress {accent-color:#624bd6;height:11px}
+@media(max-width:1120px){
+ .wc-layout .cc-focus {grid-template-columns:minmax(0,1fr);gap:14px}
+ .cc-durations {justify-content:flex-start}
+ .cc-focus-extra {justify-self:start}
+}
+@media(max-width:460px){
+ .cc-focus button{font-size:13px;padding:9px}
+ .cc-clock strong {font-size:29px;margin-right:3px}
+}

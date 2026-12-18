@@ -49,3 +49,8 @@ dialog.ai-chat {position:fixed;inset:auto 18px 18px auto;margin:0;padding:0;bord
 .cc-assistant button.wc-primary,.cc-assistant form button {background:#593fc5;color:white}
 .cc-assistant textarea {padding:12px;border:1px solid #cdcadf;border-radius:10px;font:inherit;line-height:1.5;resize:vertical;max-width:100%;min-width:0}
 @media(max-width:970px){.cc-assistant{grid-template-columns:minmax(0,1fr)}}
+.ai-chat .ai-feed {position:relative}
+.ai-reply strong {font-weight:750;color:#30265a}
+.ai-reply code {font-size:13px;background:#eae8f6;border-radius:4px;padding:2px 4px}
+.ai-reply pre {padding:12px;background:#272442;color:#fff;overflow:auto;border-radius:9px;white-space:pre}
+.ai-reply pre code {background:none;padding:0}

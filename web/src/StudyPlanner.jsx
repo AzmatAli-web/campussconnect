@@ -1,9 +1,10 @@
+import FocusTimer from './FocusTimer.jsx';
 import React,{useEffect,useState} from 'react';
 import {readAssignments} from './assignment-planner.js';
 import {goalsKey,thisCampusWeek,shiftWeek,readGoals,writeGoals,goalFields,goalComplete,weekProgress,MAX_WEEKLY_GOALS,MAX_STORED_GOALS} from './weekly-goals.js';
 import './study-planner.css';
 
-export default function StudyPlanner({assignmentKey}){
+export default function StudyPlanner({assignmentKey,askAI}){
  const key=goalsKey(assignmentKey);
  const [week,setWeek]=useState(thisCampusWeek);
  const [goals,setGoals]=useState(()=>readGoals(key));
@@ -48,6 +49,7 @@ export default function StudyPlanner({assignmentKey}){
  }
  if(!key)return <section className="wc-panel"><h2>Study planner unavailable</h2><p>Sign in as an active student.</p></section>;
  return <div className="wc-stack wc-study-planner">
+  <FocusTimer account={assignmentKey} askAI={askAI}/>
   <section className="wc-panel">
    <div className="wc-head"><div><span className="wc-kicker">PERSONAL LEARNING PLAN</span>
     <h2>Weekly study goals</h2><p>Goals stay in this browser and campus account, not in official academic records.</p></div></div>

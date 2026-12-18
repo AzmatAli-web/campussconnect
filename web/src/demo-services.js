@@ -17,7 +17,7 @@ export function demoServices({collections,registrations,profiles,id,notify}){
    'An INNER JOIN keeps only matching rows. A LEFT JOIN also keeps every row from the left table, with NULL for missing matches.\n\nTry this query\nSELECT s.name, e.course FROM students s LEFT JOIN enrolments e ON e.student_id = s.id;\n\nQuick check\nIf Ayesha has two courses and Hassan has none, the result has three rows. Hassan appears once with a NULL course.'],
   ['CSC322','CPU scheduling','Practise round robin scheduling and waiting time.',
    'Round robin gives each ready process a fixed turn. An unfinished process goes to the back of the queue.\n\nExample\nA and B arrive together. A needs 5 ms and B needs 3 ms. With a 2 ms time slice, run A, B, A, B, A. Process B finishes at 7 ms and A at 8 ms.\n\nQuick check\nWaiting time equals turnaround time minus CPU time. A waits 3 ms and B waits 4 ms.']
- ].map(([courseCode,title,description,sample])=>({id:id(),courseCode,title,description,sample,
+ ].map(([courseCode,title,description,sample])=>({id:courseCode.slice(3).padStart(24,'d'),courseCode,title,description,sample,
   program:'BSE',semester:7,status:'published',ownerId:profiles.faculty.id}));
  const check=(condition,message='Unavailable for this demo role.')=>{if(!condition)throw Error(message);};
  return function handle({role,route,method,body,params}){

@@ -4,6 +4,15 @@ import {Sparkles,Send,X,ArrowRight,Copy} from 'lucide-react';
 import './ask-ai.css';
 
 const starters=['How do I register for an event?','Help me plan a study week','Explain recursion with an example'];
+// React escapes the content. Only emphasis and code get special rendering.
+function Reply({text}){
+ return text.split(/(`{3}[\s\S]*?`{3}|\*\*[^*\n]+\*\*|`[^`\n]+`)/g).map((part,i)=>{
+  if(part.startsWith('```')&&part.endsWith('```')&&part.length>=6)return <pre key={i}><code>{part.slice(3,-3).replace(/^[a-z0-9+#-]*\n/i,'')}</code></pre>;
+  if(part.startsWith('**')&&part.endsWith('**')&&part.length>4)return <strong key={i}>{part.slice(2,-2)}</strong>;
+  if(part.startsWith('`')&&part.endsWith('`')&&part.length>2)return <code key={i}>{part.slice(1,-1)}</code>;
+  return part;
+ });
+}
 export default function AskAI({ref,nav=[],choose}){
  const [copied,setCopied]=useState(false);
  const [pending,setPending]=useState('');
@@ -11,7 +20,12 @@ export default function AskAI({ref,nav=[],choose}){
  const [draft,setDraft]=useState(''),[messages,setMessages]=useState([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
-  if(feed.current)feed.current.scrollTop=feed.current.scrollHeight;
+  const log=feed.current;
+  if(log){
+   const latest=log.querySelectorAll('.ai-reply');
+   const reply=latest[latest.length-1];
+   log.scrollTop=!busy&&!error&&reply?reply.offsetTop-8:log.scrollHeight;
+  }
   if(!busy&&dialog.current?.open)input.current.focus();
  },[messages,busy,error]);
  async function send(value){
@@ -44,7 +58,7 @@ export default function AskAI({ref,nav=[],choose}){
   }
   dialog.current.showModal();input.current.focus();
  }
- const last=messages.length&&!busy?messages.at(-1):'';
+ const last=messages.length>0&&!busy?messages.at(-1):'';
  const relevant=nav.filter(item=>last&&last.toLowerCase().includes(item.label.toLowerCase())).slice(0,3);
  function go(id){dialog.current.close();choose(id);}
  async function copy(){
@@ -63,7 +77,7 @@ export default function AskAI({ref,nav=[],choose}){
     {!messages.length&&!error&&<><h2>What would you like to learn?</h2>
      <p>Ask about CampusConnect, coursework or anything else.</p>
      {!draft&&starters.map(s=><button key={s} onClick={()=>{setDraft(s);input.current.focus();}}>{s}</button>)}</>}
-    {messages.map((m,i)=><div className={i%2?'ai-reply':'ai-question'} key={i}><b>{i%2?'Gemini':'You'}</b>{m}</div>)}
+    {messages.map((m,i)=><div className={i%2?'ai-reply':'ai-question'} key={i}><b>{i%2?'Gemini':'You'}</b>{i%2?<Reply text={m}/>:m}</div>)}
     {busy&&<p role="status">Thinking…</p>}
     {last&&<div className="ai-tools">
      <button onClick={copy}><Copy size={15}/>{copied?'Copied':'Copy reply'}</button>

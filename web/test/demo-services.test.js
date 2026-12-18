@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDemoCampus} from '../src/demo-campus.js';
+import {createDemoCampus,prepareDemoPlanner} from '../src/demo-campus.js';
 import {pageFromHash,searchPages} from '../src/navigation.js';
 import {navigationFor} from '../src/dashboard-domain.js';
 
@@ -79,4 +79,30 @@ test('saved sample notes honor course filters and faculty archive',async()=>{
  assert.equal((await student(saved)).length,1);
  await faculty('/resources/'+note.id+'/archive',post({}));
  assert.equal((await student(saved)).length,0);
+});
+
+test('returning visitors see current sample dates, while added and edited assignments stay put',()=>{
+ const {profiles}=createDemoCampus();
+ const db=new Map(),storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)};
+ const visit=day=>prepareDemoPlanner(profiles.student,Date.parse(day+'T12:00:00Z'),storage);
+ visit('2026-12-12');
+ const [tasks,goals]=db.keys();
+ const sample=JSON.parse(db.get(tasks));
+ const personal={...sample[0],id:crypto.randomUUID(),title:'Personal entry'};
+ db.set(tasks,JSON.stringify([...sample,personal]));
+ visit('2026-12-18');
+ const fresh=JSON.parse(db.get(tasks));
+ assert.equal(fresh[0].due,'2026-12-19');
+ assert.equal(fresh[0].id,sample[0].id);
+ assert.deepEqual(fresh[3],personal);
+ assert.equal(JSON.parse(db.get(goals))[0].week,'2026-12-14');
+ fresh[1].due='2027-02-03';
+ db.set(tasks,JSON.stringify(fresh));
+ visit('2027-01-09');
+ assert.deepEqual(JSON.parse(db.get(tasks)),fresh);
+});
+test('resource links saved in one demo tab still refer to the same notes after reload',async()=>{
+ const [note]=await setup().student('/resources');
+ const [restored]=await setup().student('/me/saved-resources?ids='+note.id);
+ assert.equal(restored.title,note.title);
 });

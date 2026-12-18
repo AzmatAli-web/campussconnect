@@ -3,27 +3,48 @@ import {campusTime} from './timetable-today.js';
 import {plannerKey, todayAtCampus, writeAssignments} from './assignment-planner.js';
 import {goalsKey, thisCampusWeek, writeGoals} from './weekly-goals.js';
 
-export function prepareDemoPlanner(profile){
+const examples=[
+ ['Database design report','Database Systems',1,'high'],
+ ['Interface prototype','Human–Computer Interaction',3,'medium'],
+ ['Sprint retrospective','Software Engineering',5,'medium']
+];
+const exampleGoals=['Review SQL joins','Practice wireframing','Read chapter 4','Prepare for the lab'];
+
+// Refresh only the original, complete sample sets. Keep students' own rows and edits.
+export function prepareDemoPlanner(profile,now=Date.now(),storage){
  const key=plannerKey(profile);
- try {
-  if(localStorage.getItem(key)===null){
-   const examples=[
-    ['Database design report','Database Systems',1,'high'],
-    ['Interface prototype','Human–Computer Interaction',3,'medium'],
-    ['Sprint retrospective','Software Engineering',5,'medium']
-   ];
+ if(!key)return;
+ try{
+  const store=storage??globalThis.localStorage;
+  const existing=JSON.parse(store.getItem(key)??'null');
+  const date=offset=>todayAtCampus(new Date(now+offset*86400000));
+  if(existing===null){
    writeAssignments(key,examples.map(([title,course,offset,priority])=>({
-    id:crypto.randomUUID(),title,course,priority,done:false,
-    due:todayAtCampus(new Date(Date.now()+offset*86400000))
-   })));
+    id:crypto.randomUUID(),title,course,priority,done:false,due:date(offset)
+   })),store);
+  }else if(Array.isArray(existing)){
+   const sample=existing.slice(0,examples.length);
+   const isDefault=examples.every(([title,course,offset,priority],i)=>{
+    const row=sample[i];
+    return row?.title===title&&row.course===course&&row.priority===priority&&
+      Date.parse(row.due)-Date.parse(sample[0].due)===(offset-1)*86400000;
+   });
+   if(isDefault&&sample[0].due<date(0)){
+    const updated=existing.map((row,i)=>i<examples.length?{...row,due:date(examples[i][2])}:row);
+    writeAssignments(key,updated,store);
+   }
   }
-  const weekly=goalsKey(key);
-  if(localStorage.getItem(weekly)===null){
-   writeGoals(weekly,['Review SQL joins','Practice wireframing','Read chapter 4','Prepare for the lab'].map((title,index)=>({
-    id:crypto.randomUUID(),title,week:thisCampusWeek(),done:index<2
-   })));
+  const weekly=goalsKey(key),week=thisCampusWeek(new Date(now));
+  const goals=JSON.parse(store.getItem(weekly)??'null');
+  if(goals===null){
+   writeGoals(weekly,exampleGoals.map((title,index)=>({
+    id:crypto.randomUUID(),title,week,done:index<2
+   })),store);
+  }else if(Array.isArray(goals)&&goals.length===exampleGoals.length&&goals[0].week<week&&
+   exampleGoals.every((title,i)=>goals[i].title===title&&!goals[i].assignmentId&&goals[i].week===goals[0].week&&goals[i].done===(i<2))){
+   writeGoals(weekly,goals.map(goal=>({...goal,week})),store);
   }
- } catch { /* The planner handles browsers with unavailable storage. */ }
+ }catch{ /* The planner handles browsers with unavailable storage. */ }
 }
 
 export const demoRoles = {

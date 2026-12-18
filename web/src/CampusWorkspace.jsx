@@ -1,3 +1,4 @@
+import LoadBoundary from './LoadBoundary.jsx';
 import AskAI from "./AskAI.jsx";
 import {pageFromHash} from './navigation.js';
 import {Wordmark, SidebarLinks, WorkspaceHeader} from './WorkspaceNav.jsx';
@@ -177,7 +178,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
   timetable:<TimetablePage key={timetableKey??'timetable'} preferenceKey={timetableKey} {...props}/>,
   resources:<AcademicResourcesPage key={notesKey??'resources'} notesKey={notesKey} {...props}/>,
   assignments:<AssignmentPlanner key={assignmentKey??'assignments'} storageKey={assignmentKey}/>,
-  study:<StudyPlanner key={assignmentKey??'study'} assignmentKey={assignmentKey}/>,
+  study:<StudyPlanner askAI={props.askAI} key={assignmentKey??'study'} assignmentKey={assignmentKey}/>,
   calendar:<CampusCalendar key={assignmentKey??'calendar'} assignmentKey={assignmentKey} preferenceKey={timetableKey} call={call}/>,
   marketplace:<MarketplacePage {...props}/>,
   lostfound:<LostFoundPage {...props}/>,
@@ -220,7 +221,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
     {notice&&<div role="status" className={'wc-notice '+notice.kind}><strong>{notice.kind==='success'?'✓':'!'}</strong><p>{notice.text}</p><button aria-label="Dismiss message" onClick={()=>setNotice(null)}>×</button></div>}
     {loading&&!(activeTab==='admin'&&data.users)&&!['events','registrations','announcements','societies','assignments','complaints'].includes(activeTab)?<div className="wc-loading"><div/><div/><div/></div>:
      <Suspense fallback={<div role="status" className="wc-loading"><div/><div/><div/></div>}>
-      {page}
+      <LoadBoundary key={activeTab} home={activeTab==='overview'?null:()=>choose('overview')}>{page}</LoadBoundary>
      </Suspense>}
 
    </main>

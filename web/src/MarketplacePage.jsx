@@ -156,7 +156,7 @@ export default function MarketplacePage({profile,user,call,act,busy}){
    </form>}
   </div>
  </article>;
- return <div className="wc-stack wc-market">
+ return <div className={'wc-stack wc-market'+(student?' cc-with-editor':'')}>
   <section className="wc-panel">
    <Header kicker="CAMPUS EXCHANGE" title="Student Marketplace"
     detail="Listings are campus-only, published immediately and reportable. CampusConnect does not process payments or verify sellers."/>

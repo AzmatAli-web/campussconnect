@@ -1,3 +1,5 @@
+import CampusScene from './CampusScene.jsx';
+import './access.css';
 import AskAI from "./AskAI.jsx";
 import {ArrowRight,Eye,EyeOff} from 'lucide-react';
 import {Wordmark} from './WorkspaceNav.jsx';
@@ -127,8 +129,8 @@ export default function App(){
   user={user} profile={profile} onSignOut={()=>signOut(auth)} onProfileChange={setProfile}
  />;
  return <main className="shell">
-  <header className="access-brand"><Wordmark/>
-   <div className="cc-intro"><strong>Your day on campus.</strong>
+  <header className="access-brand"><Wordmark/><CampusScene/>
+   <div className="cc-intro"><strong>Campus life,<br/>all in one place.</strong>
     <p>Find your next class, keep up with deadlines and discover what’s happening at COMSATS.</p>
    </div>
   </header>
@@ -138,7 +140,7 @@ export default function App(){
     <a className="cc-try" href="?demo=1">Explore the full CampusConnect demo <ArrowRight size={17} aria-hidden="true"/></a>
     <small>No sign-in needed. Switch between six roles with sample data.</small>
    </div>}
-   <span className="eyebrow">Campus access</span>
+
    <h1>{!firebaseConfigured?'Explore CampusConnect':loading?'Loading…':challenge?'Verify your sign-in':!user?(mode==='reset'?'Reset password':mode==='login'?'Welcome back':'Create your account'):!user.emailVerified?'Verify your university email':profile?'Your student profile':'Complete your campus profile'}</h1>
    {!user && !challenge && firebaseConfigured && !loading && <p className="intro">{mode==='reset'?'Enter the email you used for CampusConnect.':mode==='login'?'Sign in to your university account.':'Use your university email to create a student profile.'}</p>}
    {!firebaseConfigured&&<p className="notice">Sign-in is currently unavailable. You can still explore campus life with a demo account.</p>}
@@ -148,7 +150,7 @@ export default function App(){
     <label>Authenticator code<input required autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" value={otp} onChange={e=>setOtp(e.target.value)}/></label>
     <button disabled={busy}>Verify sign-in</button><button type="button" disabled={busy} onClick={()=>{setChallenge(null);setOtp('');}}>Cancel</button>
    </form>}
-   {firebaseConfigured&&!loading&&!user&&!challenge&&<form onSubmit={mode==='reset'?resetPassword:handleCredentials}>
+   {firebaseConfigured&&!loading&&!user&&!challenge&&<form key={mode} onSubmit={mode==='reset'?resetPassword:handleCredentials}>
     <label>{domains.includes('gmail.com')?'Email':'University email'}<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={'student@'+(domains[0]||'university.edu.pk')}/></label>
     {mode!=='reset'&&<div className="cc-password">
      <label htmlFor="campus-password">Password</label>

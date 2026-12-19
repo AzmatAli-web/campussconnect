@@ -1,0 +1,49 @@
+/* Student access */
+body:has(.shell) {background:#fdfdf9}
+main.shell {display:grid;width:100%;max-width:none;margin:0;padding:16px;min-height:100dvh;grid-template-columns:1.08fr 1fr;grid-template-rows:1fr auto}
+.shell .access-brand {position:relative;overflow:hidden;margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:clamp(40px,10vh,126px);
+ padding:clamp(28px,4vw,80px);padding-bottom:39%;border-radius:22px;grid-row:1/3;background:linear-gradient(165deg,#e0f3eb 12%,#b9e4da 76%,#f3efcf)}
+.shell .cc-wordmark strong {font-size:22px}
+.shell .cc-wordmark small {font-size:12px}
+.shell .cc-intro strong {font-size:clamp(42px,4.7vw,80px);line-height:1.02;letter-spacing:-.061em;color:#103e36;font-weight:710}
+.shell .cc-intro p {font-size:clamp(15px,1.24vw,19px);line-height:1.5;color:#345b54;max-width:410px;margin:20px 0}
+.shell .cc-landscape {width:115%;right:-5%;bottom:-1px}
+.shell .panel {display:flex;flex-direction:column;justify-content:center;align-self:center;justify-self:center;width:min(81%,398px);padding:32px 0 22px;border:0;background:none;box-shadow:none;min-width:0}
+.shell .cc-preview {order:2;border-top:1px solid #d7e1db;padding-top:22px;margin:22px 0 0}
+.shell .cc-try {display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;padding:13px 10px;color:#0c4c40;background:#e4f3e9;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none}
+.shell .cc-try:hover {background:#d5eddc}
+.shell .cc-try svg {flex:none}
+.shell .cc-preview small {display:block;color:#52645f;font-size:12px;text-align:center;margin-top:10px;line-height:1.5}
+.shell h1 {font-size:clamp(28px,2.8vw,46px);letter-spacing:-.055em;margin:0;line-height:1.15;color:#142e29}
+.shell .intro,.shell .stack p {color:#51645f;font-size:15px;line-height:1.55;margin:8px 0 24px}
+.shell footer {color:#60726e;font-size:12px;max-width:420px;margin:0 auto;padding:0 25px 70px}
+.shell input {background:white;color:#173631;border-radius:9px;border-color:#cddbd6;font-weight:450}
+.shell form,.shell label,.cc-password {min-width:0;grid-template-columns:minmax(0,1fr)}
+.shell button {font-family:inherit;border-radius:9px;font-size:14px}
+.shell button:not(.link):not(.secondary) {background:#0d6053}
+.shell button:not(.link):not(.secondary):hover {background:#084539}
+.shell button.secondary {background:#e5f2ea;color:#165747}
+.shell button.link {color:#116457;min-width:0;font-size:14px}
+.shell .notice {background:#f2f4f0;color:#3a5551}
+.cc-password {position:relative;display:grid;gap:8px}
+.cc-password input {padding-right:46px}
+.shell .cc-password .link {position:absolute;right:3px;bottom:2px;display:grid;place-items:center;padding:11px;min-height:40px}
+.shell .cc-forgot.link {padding:0;font-size:13px;justify-self:end;margin-top:-6px}
+.shell :focus-visible {outline:3px solid #40a38c;outline-offset:2px}
+@media(max-width:760px){
+ main.shell {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;align-content:start;padding:10px}
+ .shell .access-brand {grid-row:auto;min-height:135px;padding:20px;border-radius:16px}
+ .shell .cc-intro {display:none}
+ .shell .cc-landscape {width:auto;height:90%;right:-46px;mask-image:linear-gradient(to right,transparent,#000 27%)}
+ .shell .cc-wordmark {position:relative;z-index:1}
+ .shell .cc-wordmark strong {font-size:18px}
+ .shell .panel {width:min(92%,410px);padding-top:24px}
+ .shell .cc-preview {margin:14px 0 0;padding-top:16px}
+ .shell .cc-try {font-size:13px}
+ .shell input {font-size:16px}
+ .shell form {gap:13px}
+ body:has(.shell) button.ai-launch {position:absolute;top:24px;bottom:auto;right:24px;padding:9px 12px;gap:5px;font-size:13px}
+ body:has(.ai-launch) main.shell footer {padding-bottom:24px}
+}
+@media(max-width:420px){.shell .cc-landscape{height:66%;right:-26px}}
+@media(max-width:354px){.shell .access-brand {padding:16px 12px}.shell .cc-wordmark {gap:4px}.shell .cc-wordmark strong {font-size:16px}}

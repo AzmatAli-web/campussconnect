@@ -1,3 +1,4 @@
+import {MapPin} from 'lucide-react';
 import React,{useEffect,useState} from 'react';
 import {hasRole} from './dashboard-domain.js';
 import './lost-found.css';
@@ -43,7 +44,7 @@ function Report({item,call,own,admin,busy,contact,edit,resolve,remove}){
   <div className="wc-lost-top"><span className={'wc-tag '+(item.kind==='lost'?'warn':'good')}>
    {item.kind==='lost'?'Lost item':'Found item'}</span><span className="wc-tag">{item.status}</span></div>
   <h3>{item.title}</h3><p>{item.description}</p>
-  <div className="wc-lost-details"><span>⌖ {item.locationText}</span>
+  <div className="wc-lost-details"><span><MapPin size={14} aria-hidden="true"/> {item.locationText}</span>
    <span>Category: {item.category}</span>
    {item.occurredAt&&<span>Occurred: {new Date(item.occurredAt).toLocaleDateString('en-PK')}</span>}
   </div>
@@ -122,7 +123,7 @@ export default function LostFoundPage({profile,call,act,busy,user}){
  const cards=(items,owner)=>items.map(i=><Report key={i.id} item={i} call={call} own={owner}
   admin={admin} busy={busy} contact={contact}
   edit={populate} resolve={resolve} remove={setModerating}/>);
- return <div className="wc-stack wc-lost">
+ return <div className={'wc-stack wc-lost'+(student?' cc-with-editor':'')}>
   <section className="wc-panel">
    <Heading tag="CAMPUS SERVICE" title="Lost & Found"
     detail="Search open campus reports. Contact is handled through the university helpdesk or administration. No student phone numbers or private emails are shared."/>

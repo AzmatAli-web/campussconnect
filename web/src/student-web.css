@@ -89,25 +89,10 @@
  .wc-topbar .cc-current {max-width:calc(100% - 198px)}
 }
 
-.wc-layout .wc-planner-stats>div {background:#f8f7ff;border-color:var(--line);border-radius:13px}
-.wc-layout .wc-planner-stats strong,.wc-layout .wc-timetable-day h3,.wc-layout .wc-timetable-card>strong {color:var(--accent)}
-.wc-layout .wc-planner-card,.wc-layout .wc-study-goals li,.wc-layout .wc-calendar-agenda li {border-color:var(--line);padding:18px}
-.wc-layout .wc-calendar-day.selected {outline-color:var(--accent);border-color:var(--accent);background:#f5f3ff}
 .wc-layout .wc-calendar-day.today .wc-calendar-number {background:var(--accent)}
-.wc-layout .wc-timetable-card {background:#fafaff;border-color:var(--line);border-left:4px solid #9e91ef}
-.wc-layout .wc-timetable-card small {color:var(--muted);font-size:13px}
-.wc-layout .wc-timetable-view [aria-pressed="true"] {background:#eeebff;color:#4634ac;border-color:#c8bffb}
 .wc-layout .wc-study-progress progress {accent-color:var(--accent)}
 .wc-layout .wc-planner h2,.wc-layout .wc-study-planner h2 {margin-top:0;font-size:20px;letter-spacing:-.5px}
 .wc-layout .wc-planner .wc-hint,.wc-layout .wc-study-note {color:var(--muted);font-size:13px;line-height:1.6}
-@media(min-width:1120px){
- .wc-layout .wc-planner,.wc-layout .wc-study-planner {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
- .wc-layout .wc-planner-stats {grid-template-columns:1fr 1fr}
- .wc-layout .wc-planner>section:last-child {grid-column:1/-1}
- .wc-layout .wc-planner>section:nth-child(2) {align-self:stretch}
- .wc-layout .wc-planner-stats>div {padding:22px}
-}
-
 .cc-group {display:grid;gap:6px;color:var(--muted);font-size:13px;margin:12px 0}
 .cc-group select {min-width:0;width:100%;max-width:420px;background:#fafaff;color:var(--ink);padding:10px;border-radius:10px;border:1px solid #dcdbea}
 .cc-undo,.cc-ticket-pages {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;font-size:13px}

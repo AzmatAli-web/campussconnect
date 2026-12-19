@@ -99,7 +99,7 @@ export default function ComplaintsPage({profile,call,act,busy,refreshRevision}){
    </div>}
   </article>;
  }
- return <div className="wc-stack">
+ return <div className={'wc-stack'+(student?' cc-with-editor':'')}>
   <section className="wc-panel">
    <div className="wc-head"><div>
     <span className="wc-kicker">PRIVATE STUDENT SUPPORT</span>

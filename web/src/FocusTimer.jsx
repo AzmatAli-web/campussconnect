@@ -38,7 +38,7 @@ export default function FocusTimer({account,askAI}){
   if(running)setTimer({...timer,end:null,remaining:Math.max(0,timer.end-start)});
   else setTimer({...timer,end:start+(finished?timer.minutes*60000:timer.remaining)});
  }
- return <section className="wc-panel cc-focus" aria-label="Focus timer">
+ return <section className={'wc-panel cc-focus'+(running?' running':'')} aria-label="Focus timer">
   <div>
    <h2><Timer size={21}/>Focus timer</h2>
    <p>{!saved?'Keep this page open while studying.':'You can open your notes and return in this tab.'}</p>
@@ -48,7 +48,7 @@ export default function FocusTimer({account,askAI}){
     disabled={started&&!finished} onClick={()=>setTimer(fresh(minutes))}>{minutes} min</button>)}
   </div>
   <div className="cc-clock">
-   <strong role="timer" aria-label="Time remaining">{pad(Math.floor(seconds/60))}:{pad(seconds%60)}</strong>
+   <strong style={{'--sweep':Math.min(1,remaining/(timer.minutes*60000))+'turn'}} role="timer" aria-label="Time remaining">{pad(Math.floor(seconds/60))}:{pad(seconds%60)}</strong>
    <button className="wc-primary" onClick={toggle}>{running?<Pause size={16}/>:<Play size={16}/>}
     {running?'Pause':finished?'Start again':started?'Resume':'Start focus'}</button>
    <button className="wc-outline" disabled={!started} aria-label="Reset timer" title="Reset timer"

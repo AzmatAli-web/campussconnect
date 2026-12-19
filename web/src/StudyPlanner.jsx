@@ -1,3 +1,4 @@
+import {ChevronLeft,ChevronRight} from 'lucide-react';
 import FocusTimer from './FocusTimer.jsx';
 import React,{useEffect,useState} from 'react';
 import {readAssignments} from './assignment-planner.js';
@@ -54,9 +55,9 @@ export default function StudyPlanner({assignmentKey,askAI}){
    <div className="wc-head"><div><span className="wc-kicker">PERSONAL LEARNING PLAN</span>
     <h2>Weekly study goals</h2><p>Goals stay in this browser and campus account, not in official academic records.</p></div></div>
    <div className="wc-study-week">
-    <button type="button" className="wc-outline" onClick={()=>setWeek(shiftWeek(week,-1))}>Previous week</button>
+    <button type="button" className="wc-outline" aria-label="Previous week" title="Previous week" onClick={()=>setWeek(shiftWeek(week,-1))}><ChevronLeft size={17}/></button>
     <strong>Week starting <time dateTime={week}>{week}</time> (PKT)</strong>
-    <button type="button" className="wc-outline" onClick={()=>setWeek(shiftWeek(week,1))}>Next week</button>
+    <button type="button" className="wc-outline" aria-label="Next week" title="Next week" onClick={()=>setWeek(shiftWeek(week,1))}><ChevronRight size={17}/></button>
     <button type="button" className="wc-outline" onClick={()=>setWeek(thisCampusWeek())}>This week</button>
    </div>
    <div className="wc-study-progress">

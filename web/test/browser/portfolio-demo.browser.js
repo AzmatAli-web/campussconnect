@@ -40,6 +40,22 @@ test('public demo opens the real workspace and isolates visitors from campus ser
   await nav.getByRole('button',{name:'Overview'}).click();
   const openPage=name=>nav.getByRole('button',{name,exact:true}).click();
   const switchRole=role=>page.getByLabel('View as').selectOption(role);
+  await openPage('Timetable');
+  const view=page.getByRole('group',{name:'Timetable view'});
+  await page.locator('.tt-schedule.is-grid .tt-lesson').first().click();
+  const lesson=page.getByRole('dialog',{name:'Database Systems'});
+  await lesson.getByText('Room 204').waitFor();
+  await page.keyboard.press('Escape');
+  await lesson.waitFor({state:'hidden'});
+  await view.getByRole('button',{name:'List',exact:true}).click();
+  await page.locator('.tt-schedule.is-list').waitFor();
+  await view.getByRole('button',{name:'Full week'}).click();
+  const [weekly]=await Promise.all([page.waitForEvent('download'),
+   page.getByRole('button',{name:'Export this week'}).click()]);
+  assert.match(weekly.suggestedFilename(),/\.ics$/);
+  await page.getByLabel('Collapse sidebar').click();
+  await page.getByLabel('Expand sidebar').click();
+  await openPage('Overview');
   await page.getByRole('button',{name:'Complete Database design report'}).click();
   await page.getByRole('button',{name:'Undo',exact:true}).click();
   await page.getByRole('button',{name:'Complete Database design report'}).waitFor();

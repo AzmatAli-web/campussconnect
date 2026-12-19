@@ -3,7 +3,7 @@ import {
  LayoutDashboard, CalendarDays, CalendarRange, Ticket, Megaphone, BookOpen,
  ListChecks, NotebookPen, Store, Search, Users, Bell, MessagesSquare, Wallet,
  Presentation, ShieldCheck, MessageCircle, Sparkles, CircleUserRound, Clock3,
- X, Menu, RefreshCw, LogOut, ChevronRight, GraduationCap
+ X, Menu, RefreshCw, LogOut, ChevronRight, PanelLeftClose, PanelLeftOpen
 } from 'lucide-react';
 import {searchPages} from './navigation.js';
 import {displayRole} from './dashboard-domain.js';
@@ -18,7 +18,10 @@ const sections = [
 ];
 
 export function Wordmark(){
- return <div className="cc-wordmark"><span><GraduationCap size={25}/></span>
+ return <div className="cc-wordmark"><span><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true" fill="none">
+   <path d="M2 23 13 5l5 8-3 5-2-4-5 9zM12 25l10-16 9 16h-6l-3-6-4 6z" fill="currentColor"/>
+   <circle cx="24" cy="5" r="3" fill="#ffbf57"/>
+  </svg></span>
   <div><strong>Campus<span>Connect</span></strong><small>COMSATS Abbottabad</small></div>
  </div>;
 }
@@ -34,15 +37,15 @@ export function SidebarLinks({nav, activeTab, choose, onSignOut, demo}){
      {links.map(({id,label})=>{
       const Icon=icons[id];
       return <button key={id} aria-current={id===activeTab?'page':undefined}
-       className={id===activeTab?'selected':''} onClick={()=>choose(id)}>
-       <Icon size={18}/>{label}
+       title={label} aria-label={label} className={id===activeTab?'selected':''} onClick={()=>choose(id)}>
+       <Icon size={18}/><span>{label}</span>
       </button>;
      })}
     </div>;
    })}
   </nav>
-  <div className="cc-exit">{demo?<a href="./"><LogOut size={17}/>Exit demo</a>:
-   <button onClick={onSignOut}><LogOut size={17}/>Sign out</button>}</div>
+  <div className="cc-exit">{demo?<a href="./" aria-label="Exit demo" title="Exit demo"><LogOut size={17}/><span>Exit demo</span></a>:
+   <button onClick={onSignOut} title="Sign out" aria-label="Sign out"><LogOut size={17}/><span>Sign out</span></button>}</div>
  </>;
 }
 
@@ -100,11 +103,16 @@ function PageSearch({nav,choose}){
  </>;
 }
 
-export function WorkspaceHeader({askAI,nav,activeTab,choose,refresh,menuButton,menu,toggleMenu,profile,demoControls}){
+export function WorkspaceHeader({folded,toggleSidebar,askAI,nav,activeTab,choose,refresh,menuButton,menu,toggleMenu,profile,demoControls}){
  const initials=profile.fullName?.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
  return <header className="wc-topbar">
   <button ref={menuButton} className="wc-mobile-menu" aria-label="Campus menu" aria-controls="campus-sidebar"
    aria-expanded={menu} onClick={toggleMenu}><Menu size={22}/></button>
+  <button className="cc-fold" onClick={toggleSidebar} aria-controls="campus-sidebar" aria-expanded={!folded}
+   aria-label={folded?'Expand sidebar':'Collapse sidebar'} title={folded?'Expand sidebar':'Collapse sidebar'}>
+    {folded?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}
+  </button>
+  <span className="cc-trail">{sections.find(([,links])=>links[activeTab])?.[0]} <ChevronRight size={14}/></span>
   <strong className="cc-current">{nav.find(item=>item.id===activeTab)?.label}</strong>
   <PageSearch nav={nav} choose={choose}/>
   <button className="cc-ask" aria-label="Ask AI about campus or coursework" aria-haspopup="dialog" onClick={askAI}><Sparkles size={17}/>Ask AI</button>

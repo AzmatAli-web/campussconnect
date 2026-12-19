@@ -1,3 +1,4 @@
+import {ChevronLeft,ChevronRight,Download,RefreshCw} from 'lucide-react';
 import {downloadCalendarFile} from './event-calendar.js';
 import React,{useEffect,useMemo,useState} from 'react';
 import {readAssignments} from './assignment-planner.js';
@@ -146,7 +147,7 @@ export default function CampusCalendar({call,assignmentKey,preferenceKey}){
   <section className="wc-panel">
    <div className="wc-head"><div><span className="wc-kicker">MY CAMPUS SCHEDULE</span>
     <h2>Unified campus calendar</h2>
-    <p>Classes, events, deadlines and study blocks in Pakistan time (PKT). The weekly export includes only the categories you select.</p>
+    <p>All times in PKT. Export includes the selected categories.</p>
    </div></div>
    <div className="wc-calendar-toolbar">
     <div role="group" aria-label="Calendar view">
@@ -154,12 +155,12 @@ export default function CampusCalendar({call,assignmentKey,preferenceKey}){
      <button type="button" className="wc-outline" aria-pressed={view==='month'} onClick={()=>setView('month')}>Month</button>
     </div>
     <div>
-     <button type="button" className="wc-outline" onClick={()=>navigate(-1)}>Previous {view}</button>
+     <button type="button" className="wc-outline" aria-label={"Previous "+view} title={"Previous "+view} onClick={()=>navigate(-1)}><ChevronLeft size={17}/></button>
      <strong aria-live="polite">{periodLabel}</strong>
-     <button type="button" className="wc-outline" onClick={()=>navigate(1)}>Next {view}</button>
+     <button type="button" className="wc-outline" aria-label={"Next "+view} title={"Next "+view} onClick={()=>navigate(1)}><ChevronRight size={17}/></button>
      <button type="button" className="wc-outline" onClick={todayClick}>Today</button>
-     <button type="button" className="wc-outline" disabled={!weeklyFile} onClick={()=>downloadCalendarFile(weeklyFile)}>Export selected week (.ics)</button>
-     <button type="button" className="wc-outline" onClick={()=>setReload(n=>n+1)}>Refresh schedule</button>
+     <button type="button" className="wc-outline" aria-label="Export selected week (.ics)" title="Export selected week (.ics)" disabled={!weeklyFile} onClick={()=>downloadCalendarFile(weeklyFile)}><Download size={16}/> Export week</button>
+     <button type="button" className="wc-outline" aria-label="Refresh schedule" title="Refresh schedule" onClick={()=>setReload(n=>n+1)}><RefreshCw size={16}/></button>
     </div>
    </div>
    <div className="wc-calendar-legend" role="group" aria-label="Calendar categories">
@@ -169,18 +170,12 @@ export default function CampusCalendar({call,assignmentKey,preferenceKey}){
    </div>
    <div className="wc-calendar-toolbar">
     <label>Jump to date <input type="date" min="2001-01-01" max="2098-12-31" value={selected} onChange={event=>jump(event.target.value)}/></label>
-    <label><input type="checkbox" checked={conflictsOnly} onChange={event=>setConflictsOnly(event.target.checked)}/> Show conflicts only in agenda</label>
+    <label className="cc-conflict-filter"><input type="checkbox" checked={conflictsOnly} onChange={event=>setConflictsOnly(event.target.checked)}/> Show conflicts only in agenda</label>
+    {(previousConflict||nextConflict)&&<>
     <button className="wc-outline" disabled={!ready||!previousConflict} onClick={()=>setSelected(previousConflict)}>Previous conflict day</button>
     <button className="wc-outline" disabled={!ready||!nextConflict} onClick={()=>setSelected(nextConflict)}>Next conflict day</button>
+    </>}
    </div>
-   {ready&&<p role="status">Days with scheduling conflicts this week: {weeklyCount}</p>}
-   {(results.loading||!matching)&&<p role="status">Loading published campus calendar…</p>}
-   {ready&&<p>Time with overlapping items this week: {durationLabel(weeklyDuration)}</p>}
-   {results.errors.map(error=><p role="alert" key={error}>{error}</p>)}
-   {matching?.error&&<p role="alert">Published events could not be loaded.</p>}
-   {!results.loading&&!results.group&&!results.errors.some(x=>x.includes('timetable'))&&
-    <p className="wc-resource-muted">No timetable group has been published. Class dates will appear when one is available.</p>}
-   {results.group&&<p className="wc-resource-muted">Class group: {results.group.program} · Semester {results.group.semester} · Section {results.group.section}. Change it on the Timetable page.</p>}
    <div className="wc-calendar-weekdays" aria-hidden="true">{weekdays.map(day=><span key={day}>{day}</span>)}</div>
    <div className="wc-calendar-grid" role="group" aria-label={view==='month'?'Month dates':'Week dates'}>
     {dates.map(date=>{
@@ -201,15 +196,21 @@ export default function CampusCalendar({call,assignmentKey,preferenceKey}){
      </button>;
     })}
    </div>
+   <div className="cc-calendar-summary">
+   {ready&&<p role="status">Days with scheduling conflicts this week: {weeklyCount}</p>}
+   {(results.loading||!matching)&&<p role="status">Loading published campus calendar…</p>}
+   {ready&&<p>Time with overlapping items this week: {durationLabel(weeklyDuration)}</p>}
+   {results.errors.map(error=><p role="alert" key={error}>{error}</p>)}
+   {matching?.error&&<p role="alert">Published events could not be loaded.</p>}
+   {!results.loading&&!results.group&&!results.errors.some(x=>x.includes('timetable'))&&
+    <p className="wc-resource-muted">No timetable group has been published. Class dates will appear when one is available.</p>}
+   {results.group&&<p className="wc-resource-muted">Class group: {results.group.program} · Semester {results.group.semester} · Section {results.group.section}. Change it on the Timetable page.</p>}
+   </div>
   </section>
-  {blockError&&<p role="alert">{blockError}</p>}
-  {ready&&!blockError&&<FreeTimeFinder verifyDay={day=>currentCampusRows(call,preferenceKey,day)}
-    storageKey={storageKey} blocks={blocks} setBlocks={setBlocks} selected={selected}
-    slots={results.slots} events={matching.rows} onSelect={jump}/>}
   <section className="wc-panel" aria-label="Selected day agenda">
    <div className="wc-head"><div><span className="wc-kicker">DAY AGENDA</span>
-    <h2>{displayDate(selected,dateName)}</h2><p>Personal deadlines do not represent official faculty submissions.</p></div></div>
-   {ready&&<p>Time with overlapping items: {durationLabel(daySummary.duration)} · Peak simultaneous items: {daySummary.peak}</p>}
+    <h2>{displayDate(selected,dateName)}</h2><p>Check your course portal for official deadlines.</p></div></div>
+   {ready&&daySummary.peak>1&&<p>Time with overlapping items: {durationLabel(daySummary.duration)} · Peak simultaneous items: {daySummary.peak}</p>}
    {activeAgenda.length===0?<p>No matching calendar items on this date.</p>:
     <ul className="wc-calendar-agenda">{activeAgenda.map(item=><li key={item.id}>
      <span className={'wc-tag '+(item.kind==='assignment'?'warn':item.kind==='class'?'blue':'good')}>{labels[item.kind]}</span>
@@ -223,6 +224,10 @@ export default function CampusCalendar({call,assignmentKey,preferenceKey}){
      </div>}
     </li>)}</ul>}
   </section>
+  {blockError&&<p role="alert">{blockError}</p>}
+  {ready&&!blockError&&<FreeTimeFinder verifyDay={day=>currentCampusRows(call,preferenceKey,day)}
+    storageKey={storageKey} blocks={blocks} setBlocks={setBlocks} selected={selected}
+    slots={results.slots} events={matching.rows} onSelect={jump}/>}
  </div>;
 }
 

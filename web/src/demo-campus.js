@@ -53,6 +53,33 @@ export const demoRoles = {
  staff:'Staff', financeOfficer:'Finance Officer', admin:'Administrator'
 };
 
+// Keep the demo week useful for comparing gaps, even when opened on a weekend.
+function sampleWeek(group,id){
+ const subjects=[
+  ['CSC303','Database Systems','Room 204','Dr Sana Ali'],
+  ['CSC322','Operating Systems Lab','Lab 3','Omar Hassan'],
+  ['CSC361','Software Engineering','Room 106','Dr Iqra Shah'],
+  ['CSC374','Data Science','Lab 2','Hamza Noor'],
+  ['ENG201','Business Writing','Room 112','Sara Khan'],
+  ['MTH231','Probability','Room 203','Dr Zain Ahmed']
+ ];
+ const days=[
+  [[0,'09:00'],[1,'11:00'],[2,'14:00']],
+  [[3,'08:30'],[4,'10:30'],[5,'13:00']],
+  [[0,'09:00'],[2,'12:00'],[3,'14:30']],
+  [[5,'10:00'],[1,'12:30'],[4,'14:30']],
+  [[2,'08:30'],[0,'11:00']]
+ ];
+ const current=campusTime(Date.now()).day;
+ if(current>5)days[current-1]=days[0];
+ return days.flatMap((entries,i)=>entries.map(([index,startTime])=>{
+  const [courseCode,courseTitle,room,instructorName]=subjects[index];
+  const end=new Date(Date.parse('2026-01-01T'+startTime+':00Z')+90*60000);
+  return {...group,id:id(),dayOfWeek:i+1,courseCode,courseTitle,room,instructorName,
+   startTime,endTime:end.toISOString().slice(11,16)};
+ }));
+}
+
 export function createDemoCampus() {
  const id = () => crypto.randomUUID().replaceAll('-','').slice(0,24);
  const universityId = 'dddddddddddddddddddddddd';
@@ -84,13 +111,7 @@ export function createDemoCampus() {
  const handbook={_id:id(),title:'Campus showcase guide',reference:'Demo student handbook',audience:'campus',status:'approved',text:'The campus project showcase takes place in the CS Auditorium. Open Explore events to reserve a seat.'};
  const readTimes = new Map();
  const collections = {'/events':events,'/announcements':notices,'/societies':[society],
-  '/timetable/groups':[group],'/timetable/slots':[
-   ['09:00','10:30','CSC303','Database Systems','Room 204'],
-   ['11:00','12:30','CSC322','Operating Systems Lab','Lab 3'],
-   ['14:00','15:30','CSC361','Software Engineering','Room 106']
-  ].map(([startTime,endTime,courseCode,courseTitle,room])=>({
-   ...group,id:id(),dayOfWeek:campusTime(Date.now()).day,startTime,endTime,courseCode,courseTitle,room,instructorName:'Demo Faculty'
-  })),
+  '/timetable/groups':[group],'/timetable/slots':sampleWeek(group,id),
   '/marketplace':[{id:id(),title:'Scientific calculator',description:'Available for collection at the library.',pricePkr:1500,condition:'good',category:'electronics',status:'published'}],
   '/lost-found-items':[{id:id(),kind:'found',title:'Blue water bottle',description:'Collected after the workshop.',locationText:'CS Auditorium',category:'other',status:'open'}],
   '/me/fees':[{id:id(),invoiceNo:'DEMO-001',title:'Lab materials',term:group.term,dueDate:todayAtCampus(new Date(Date.now()+604800000)),amountPkr:500,paidPkr:0,outstandingPkr:500,status:'unpaid',studentEmail:profiles.student.email}],
@@ -183,9 +204,28 @@ export function createDemoCampus() {
     notify('event_registration','Registration confirmed',event.title);
     return row;
    }
+   if(route.startsWith('/timetable/slots')){
+    const rows=collections['/timetable/slots'];
+    const keys=['term','program','semester','section'];
+    const matches=(row,group)=>keys.every(k=>String(row[k])===String(group[k]));
+    if(method==='GET')return rows.filter(r=>keys.every(k=>!params.has(k)||String(r[k])===params.get(k)));
+    if(method!=='POST'||!['admin','staff'].includes(role))throw Error('Only staff can edit the timetable.');
+    const archive=route.match(/^\/timetable\/slots\/([^/]+)\/archive$/);
+    if(archive){
+     const i=rows.findIndex(r=>r.id===archive[1]);
+     if(i<0)throw Error('This class is no longer available.');
+     return rows.splice(i,1)[0];
+    }
+    if(route!=='/timetable/slots'||body.startTime>=body.endTime)throw Error('End time must follow start time.');
+    if(rows.some(r=>matches(r,body)&&r.dayOfWeek===body.dayOfWeek&&r.startTime<body.endTime&&body.startTime<r.endTime))
+     throw Error('That section already has a class during this time.');
+    const groups=collections['/timetable/groups'];
+    if(!groups.some(g=>matches(g,body)))groups.push(Object.fromEntries(keys.map(k=>[k,body[k]])));
+    const added={...body,id:id()};rows.push(added);return added;
+   }
    const createRoutes={'/events':'/events','/announcements':'/announcements','/admin/societies':'/societies',
     '/complaints':'/me/complaints','/marketplace':'/marketplace','/lost-found-items':'/lost-found-items',
-    '/admin/knowledge-sources':'/admin/knowledge-sources','/timetable/slots':'/timetable/slots'};
+    '/admin/knowledge-sources':'/admin/knowledge-sources'};
    if(method==='POST' && createRoutes[route]){
     const now=new Date().toISOString();
     const row={id:id(),createdAt:now,publishedAt:now,status:'active',confirmedCount:0,...body,organizerId:userId,ownerId:userId};

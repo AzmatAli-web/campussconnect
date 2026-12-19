@@ -1,4 +1,4 @@
-import {ArrowUpRight, ClipboardCheck, CalendarPlus, BookOpen, Wallet, Users, ShieldCheck, Clock3} from 'lucide-react';
+import {ArrowUpRight, ClipboardCheck, CalendarPlus, BookOpen, Wallet, Users, ShieldCheck, Clock3, MapPin} from 'lucide-react';
 import React,{useEffect,useState} from 'react';
 import {callApi} from './api.js';
 import {canExportEvent,downloadEventCalendar} from './event-calendar.js';
@@ -20,8 +20,8 @@ function EventCard({event,registrations=[],profile,busy,register,retrying,showRo
  const own=myRegistration(event.id,registrations),full=eventFull(event);
  const open=event.registrationOpen===true&&!full&&event.status==='published'&&
   !(Date.parse(event.registrationOpensAt)>Date.now()||Date.parse(event.registrationClosesAt)<=Date.now()||Date.parse(event.startsAt)<=Date.now());
- return <article className="wc-event"><div className="wc-event-band"><span>◷ {formatDate(event.startsAt)}</span><Tag kind={own?'good':full?'warn':open?'good':'neutral'}>{own?'Registered':full?'Full':open?'Open':unavailableRegistrationLabel(event)}</Tag></div>
-  <div className="wc-event-details"><h3>{event.title}</h3><p>{event.description}</p><div className="wc-event-venue">⌖ {event.venue}</div>
+ return <article className="wc-event"><div className="wc-event-band"><span><Clock3 size={15} aria-hidden="true"/> {formatDate(event.startsAt)}</span><Tag kind={own?'good':full?'warn':open?'good':'neutral'}>{own?'Registered':full?'Full':open?'Open':unavailableRegistrationLabel(event)}</Tag></div>
+  <div className="wc-event-details"><h3>{event.title}</h3><p>{event.description}</p><div className="wc-event-venue"><MapPin size={15} aria-hidden="true"/> {event.venue}</div>
    <div className="wc-seats"><span>{event.confirmedCount}/{event.capacity} confirmed</span><span>{Math.max(0,event.capacity-event.confirmedCount)} seats left</span></div>
    <div className="wc-capacity"><div style={{width:Math.min(100,event.capacity?(event.confirmedCount/event.capacity)*100:0)+'%'}}/></div>
    <div className="wc-event-actions">

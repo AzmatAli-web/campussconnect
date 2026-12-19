@@ -1,3 +1,4 @@
+import CampusScene from './CampusScene.jsx';
 import DeadlineDialog from './DeadlineDialog.jsx';
 import React,{useEffect,useState} from 'react';
 import {ArrowRight, CalendarDays, Clock3, ListChecks, Target, CalendarRange, MapPin, Megaphone, Check, Sparkles} from 'lucide-react';
@@ -93,7 +94,7 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
   }
  }
  return <div className="cc-home campus-enter">
-  <section className="cc-welcome">
+  <section className="cc-welcome"><CampusScene now={now}/>
    <div><span><CalendarDays size={16}/>{dateFormat.format(now)}</span>
     <h2>Welcome back{firstName?', '+firstName:''}!</h2>
     <p className="cc-priority">{summary}</p>
@@ -105,7 +106,7 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
   </section>
   {added&&<div className="cc-saved" role="status"><Check size={16}/>Saved {added} in Assignment Tracker
     <button onClick={()=>setAdded('')}>Dismiss</button></div>}
-  <div className="cc-shortcuts">
+  <div className="cc-shortcuts" role="group" aria-label="Quick links">
    <Shortcut icon={Clock3} tone="violet" title="Timetable" onClick={go('timetable')}
     detail={schedule.loading?'Loading…':schedule.error?'Check schedule':!schedule.group?(groups.length?'Choose your section':'No timetable'):todayClasses.length===1?'1 class today':todayClasses.length+' classes today'}/>
    <Shortcut icon={ListChecks} tone="orange" title="Assignments" detail={open+' pending'} onClick={go('assignments')}/>
@@ -163,7 +164,7 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
    <Panel title="Campus events" action="Explore events" onClick={go('events')}>
     {!events.length&&<p>No upcoming events yet.</p>}
     {events.slice(0,3).map(event=><div className="cc-row" key={event.id}>
-     <span className="cc-icon orange">{shortDate.format(new Date(event.startsAt))}</span>
+     <span className="cc-icon orange cc-date-tab">{shortDate.format(new Date(event.startsAt)).split(' ').map((v,i)=><span key={i}>{v}</span>)}</span>
      <div className="cc-detail"><strong>{event.title}</strong><small>{event.venue}</small></div>
      {data.registrations?.some(r=>r.eventId===event.id&&r.status==='confirmed')&&<span className="cc-pill mint">Registered</span>}
     </div>)}

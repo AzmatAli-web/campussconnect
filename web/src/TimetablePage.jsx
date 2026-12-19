@@ -3,7 +3,82 @@ import {hasRole} from './dashboard-domain.js';
 import {todaySchedule} from './timetable-today.js';
 import {chooseTimetableGroup,groupId,readTimetablePreference,saveTimetablePreference} from './timetable-preference.js';
 
-const days=['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+import {CalendarDays,Clock3,MapPin,UserRound,Download,ChevronRight,X,Info,CalendarRange,Rows3,CalendarCheck,ChevronDown} from 'lucide-react';
+import {weekLayout,dayNames as days} from './week-layout.js';
+import {calendarToday,weeklyCalendarFile} from './campus-calendar.js';
+import {downloadCalendarFile} from './event-calendar.js';
+
+function ClassDetails({slot,close,archive,busy}){
+ const dialog=React.useRef();
+ useEffect(()=>{dialog.current.showModal();},[]);
+ return <dialog ref={dialog} className="tt-pop" aria-labelledby="tt-title" onClose={close}
+  onClick={e=>{if(e.target===dialog.current)dialog.current.close();}}>
+  <div className={'tt-pop-body tone-'+slot.tone}>
+   <div><b>{slot.courseCode}</b><button aria-label="Close class details" onClick={()=>dialog.current.close()}><X size={19}/></button></div>
+   <h2 id="tt-title">{slot.courseTitle}</h2>
+   <p><Clock3/>{days[slot.dayOfWeek]} · {slot.startTime}–{slot.endTime} PKT</p>
+   <p><MapPin/>{slot.room||'Room to be confirmed'}</p>
+   <p><UserRound/>{slot.instructorName||'Instructor to be confirmed'}</p>
+   {archive&&<button type="button" className="wc-outline dangerous" disabled={busy}
+    onClick={()=>archive(slot)}>Archive</button>}
+  </div>
+ </dialog>;
+}
+const dateLabel=date=>date.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+function Schedule({slots,view,now,today,archive,busy}){
+ const [opened,setOpened]=useState(null);
+ const layout=weekLayout(slots,now);
+ const {week,hours,total,courses,first,minute}=layout;
+ const range=week.filter(d=>d.number<=5||d.classes.length);
+ const columns=view==='today'?week.filter(d=>d.isToday):range;
+ const grid=view==='week'&&!layout.compact;
+ const position=m=>(m/60-first)*100/hours.length+'%';
+ function exportWeek(){
+  const file=weeklyCalendarFile(calendarToday(new Date(now)),slots,[],[],{class:true},now);
+  if(file)downloadCalendarFile(file);
+ }
+ return <>
+  <div className="tt-meta">
+   <div><CalendarDays size={16}/><strong>{dateLabel(week[0].date)} – {dateLabel(week[6].date)}</strong>
+    <span>{slots.length} {slots.length===1?'class':'classes'} · {courses} {courses===1?'course':'courses'} · {Math.floor(total/60)}h{total%60?' '+total%60+'m':''}</span>
+   </div>
+   {slots.length>0&&<button type="button" onClick={exportWeek}><Download size={15}/>Export this week</button>}
+  </div>
+  {view==='today'&&<div className="tt-today">
+    <h3>Today · {days[today.day]}</h3>
+    {today.current&&<p>In progress · {today.current.courseTitle} · Ends {today.current.endTime} PKT</p>}
+    {today.next&&<p>Next today · {today.next.courseTitle} · {today.next.startTime} PKT · {today.next.room}</p>}
+    {!today.next&&today.classes.length>0&&<p>No more classes start today.</p>}
+    {!today.classes.length&&<p>No classes scheduled for this group today.</p>}
+   </div>}
+  <div key={view} className={'tt-schedule '+(grid?'is-grid':'is-list')} style={{'--days':columns.length,'--rows':hours.length}}>
+   {grid&&<div className="tt-axis" aria-hidden="true"><b>PKT</b>
+    <div>{hours.map(hour=><span key={hour}>{hour}</span>)}</div>
+   </div>}
+   {columns.map(d=><section key={d.number} className={'tt-day'+(d.isToday?' is-today':'')+(!d.classes.length?' is-empty':'')}>
+    {view!=='today'&&<h3><span>{d.name.slice(0,3)}<i>{d.name.slice(3)}</i></span><b>{d.date.getUTCDate()}</b></h3>}
+    <div className="tt-track">
+     {d.classes.map(s=><button key={s.id} type="button" aria-haspopup="dialog" onClick={()=>setOpened(s)}
+      aria-label={d.name+', '+s.startTime+'–'+s.endTime+', '+s.courseTitle+(s.room?', '+s.room:'')}
+      title={s.courseCode+' · '+s.courseTitle+' · '+s.startTime+'–'+s.endTime+' · '+s.room}
+      className={'tt-lesson tone-'+s.tone+(s.length<75?' short':'')+(s.length<60?' brief':'')+(today.current?.id===s.id?' active':'')}
+      style={{'--at':position(s.start),'--duration':s.length/60*100/hours.length+'%'}}>
+       <time>{s.startTime}–{s.endTime}</time>
+       <strong>{s.courseTitle}</strong>
+       {s.room&&<small><MapPin size={12}/>{s.room}</small>}
+       <span>{s.courseCode} · {s.instructorName}</span>
+       <ChevronRight size={16}/>
+     </button>)}
+     {grid&&d.isToday&&minute>=first*60&&minute<(first+hours.length)*60&&
+       <span className="tt-now" aria-label="Current time" style={{top:position(minute)}}/>}
+    </div>
+   </section>)}
+  </div>
+  <p className="tt-foot"><Info size={15}/> Select a class for the room and instructor. Times are in PKT.</p>
+  {opened&&<ClassDetails slot={opened} close={()=>setOpened(null)} archive={archive} busy={busy}/>}
+ </>;
+}
+
 const initialForm={
  term:'Fall 2026',program:'BSE',semester:'7',section:'A',dayOfWeek:'1',
  startTime:'08:00',endTime:'09:30',courseCode:'',courseTitle:'',
@@ -20,7 +95,15 @@ export default function TimetablePage({profile,call,act,busy,preferenceKey}){
  const [loading,setLoading]=useState(true);
  const [groupError,setGroupError]=useState('');
  const [form,setForm]=useState(initialForm);
- const [view,setView]=useState('week');
+ const [preferredView,setView]=useState('week');
+ const page=React.useRef();
+ const [narrow,setNarrow]=useState(false);
+ useEffect(()=>{
+  const observer=new ResizeObserver(([entry])=>setNarrow(entry.contentRect.width<740));
+  observer.observe(page.current);
+  return ()=>observer.disconnect();
+ },[]);
+ const view=narrow&&preferredView==='list'?'week':preferredView;
  const [now,setNow]=useState(Date.now);
  const chosen=chooseTimetableGroup(groups,preferred);
  const selected=chosen?groupId(chosen):'';
@@ -29,7 +112,7 @@ export default function TimetablePage({profile,call,act,busy,preferenceKey}){
  const slotsLoading=Boolean(chosen)&&slotResult?.key!==slotKey;
  const error=groupError||(slotResult?.key===slotKey?slotResult.error:'');
  const today=todaySchedule(slots,now);
- const visibleDays=view==='today'?[today.day]:[1,2,3,4,5,6,7];
+
 
  useEffect(()=>{
   const update=()=>setNow(Date.now());
@@ -95,55 +178,26 @@ export default function TimetablePage({profile,call,act,busy,preferenceKey}){
     {method:'POST',body:{}}),'Class archived.');
   if(saved)await reloadSchedule();
  }
- return <div className="wc-stack">
-  <section className="wc-panel">
-   <div className="wc-head"><div>
-    <span className="wc-kicker">ACADEMIC SCHEDULE</span>
-    <h2>Official weekly timetable</h2>
-    <p>Choose a published program, semester and section. Class times use Pakistan Standard Time (PKT).</p>
-   </div></div>
-   {loading?<p>Loading schedules…</p>:groups.length===0?
-    <div className="wc-empty"><span>▦</span><h3>No timetable published yet</h3>
-     <p>Once authorized academic staff publish a timetable, you can view it here and on your phone.</p></div>:
-    <>
-     <label className="wc-timetable-picker">Available class group
-      <select aria-label="Available class group" value={selected}
-       onChange={e=>selectGroup(e.target.value)}>
-       {groups.map(g=><option key={groupId(g)} value={groupId(g)}>{label(g)}</option>)}
-      </select>
-     </label>
-     {preferenceKey&&chosen&&preferred!==selected&&groups.length>1?
-      <button type="button" className="wc-outline" onClick={()=>selectGroup(selected)}>Use this group on my dashboard</button>:
-      preferenceKey&&preferred===selected&&<p>This group is selected for your dashboard and calendar in this browser.</p>}
-     <div className="wc-timetable-view" role="group" aria-label="Timetable view">
-      <button type="button" className="wc-outline" aria-pressed={view==='week'} onClick={()=>setView('week')}>Full week</button>
-      <button type="button" className="wc-outline" aria-pressed={view==='today'} onClick={()=>{setNow(Date.now());setView('today');}}>Today</button>
-     </div>
-     {!slotsLoading&&!error&&view==='today'&&<div className="wc-timetable-today">
-      <h3>Today · {days[today.day]}</h3>
-      {today.current&&<p><strong>In progress</strong> · {today.current.courseTitle} · Ends {today.current.endTime} PKT</p>}
-      {today.next&&<p><strong>Next today</strong> · {today.next.courseTitle} · {today.next.startTime} PKT · {today.next.room}</p>}
-      {!today.next&&today.classes.length>0&&<p>No more classes start today.</p>}
-      {today.classes.length===0&&<p>No classes scheduled for this group today.</p>}
-     </div>}
-     {slotsLoading?<p>Loading classes…</p>:error?null:slots.length===0&&view==='week'?
-      <div className="wc-empty"><h3>No classes for this group</h3></div>:
-      <div className="wc-timetable-days">{visibleDays.map(day=>{
-       const classes=slots.filter(row=>row.dayOfWeek===day);
-       return classes.length?<section key={day} className="wc-timetable-day">
-        <h3>{days[day]}</h3><div className="wc-timetable-cards">
-         {classes.map(slot=><article className="wc-timetable-card" key={slot.id}>
-          <strong>{slot.startTime}–{slot.endTime}</strong>
-          <div><b>{slot.courseCode}</b> · {slot.courseTitle}
-          <small>{slot.instructorName} · {slot.room}</small></div>
-          {canPublish&&<button type="button" disabled={busy}
-            className="wc-outline dangerous" onClick={()=>archive(slot)}>Archive</button>}
-         </article>)}
-        </div></section>:null;
-      })}</div>}
-    </>}
-   {error&&<p role="alert" className="wc-timetable-error">{error}</p>}
-  </section>
+ return <div ref={page} className="tt-page">
+  <div className="tt-bar">
+   <div><h2>Class timetable</h2></div>
+   {groups.length>0&&<div className="tt-options">
+    <label><select aria-label="Available class group" value={selected} onChange={e=>selectGroup(e.target.value)}>
+      {groups.map(g=><option key={groupId(g)} value={groupId(g)}>{label(g)}</option>)}
+     </select><ChevronDown size={15}/></label>
+    <div role="group" aria-label="Timetable view">
+     {[['week','Full week',CalendarRange],['today','Today',CalendarCheck],['list','List',Rows3]].map(([mode,name,Icon])=>
+      <button type="button" key={mode} aria-pressed={view===mode} onClick={()=>{setNow(Date.now());setView(mode);}}><Icon size={15}/>{name}</button>)}
+    </div>
+   </div>}
+  </div>
+  {preferenceKey&&chosen&&preferred!==selected&&groups.length>1&&
+    <button type="button" className="wc-outline" onClick={()=>selectGroup(selected)}>Use this group on my dashboard</button>}
+  {loading||slotsLoading?<p role="status">Loading classes…</p>:error?
+   <p role="alert" className="wc-timetable-error">{error} <button className="wc-outline" onClick={reloadSchedule}>Try again</button></p>:
+   !groups.length?<div className="wc-empty"><h3>No timetable published yet</h3><p>Check again once your section has a timetable.</p></div>:
+   !slots.length&&view!=='today'?<div className="wc-empty"><h3>No classes for this group</h3></div>:
+   <Schedule slots={slots} view={view} now={now} today={today} archive={canPublish?archive:null} busy={busy}/>}
   {canPublish&&<section className="wc-panel">
    <div className="wc-head"><div><span className="wc-kicker">ACADEMIC OFFICE ONLY</span>
     <h2>Publish a class</h2>

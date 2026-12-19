@@ -162,10 +162,10 @@ export default function AdminPanel({data,setAdminPage,clearNotice,call,act,busy,
   <div className="wc-metrics"><div className="wc-metric"><small>Campus users</small><strong>{data.usersMeta?.total??users.length}</strong><em>Campus accounts</em></div><div className="wc-metric"><small>Published events</small><strong>{data.eventsMeta?.total??events.length}</strong><em>Campus records</em></div><div className="wc-metric"><small>Societies</small><strong>{data.societiesMeta?.total??societies.length}</strong><em>Active groups</em></div><div className="wc-metric"><small>Audit entries</small><strong>{data.auditMeta?.total??audits.length}</strong><em>Recent actions</em></div></div>
   <section className="wc-panel" aria-label="Administration tasks">
    <h2>Administration tasks</h2>
-   <div className="wc-planner-actions" style={{display:'flex',flexWrap:'wrap',gap:'0.5rem'}}>
+   <div className="cc-admin-index">
     {Object.keys(tasks).map(label=><button key={label} type="button" disabled={busy||sourceBusy}
      className={task===label?'wc-primary':'wc-outline'} aria-pressed={task===label}
-     onClick={()=>changeTask(label)}>{label}</button>)}
+     onClick={()=>changeTask(label)}>{label}<span aria-hidden="true">→</span></button>)}
    </div>
   </section>
   {['Users and roles','Faculty verification','Assign a society manager','Finance officer access','Staff invitations','Account moderation'].includes(task)&&pageControls('users')}

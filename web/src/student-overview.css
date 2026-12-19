@@ -1,15 +1,7 @@
 .cc-home {display:grid;gap:21px}
-.cc-welcome {
- background:#e6e1ff url('/campus.webp') right center / auto 100% no-repeat;
- border-radius:20px;min-height:clamp(190px,16vw,246px);display:flex;align-items:center;
- padding:28px 3.5%;color:#292250;overflow:hidden;isolation:isolate;position:relative;
-}
-.cc-welcome::before {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#e6e1ff 39%,#e6e1ff00 60%);z-index:-1}
-.cc-welcome>div {max-width:57%}
+.cc-welcome {display:flex;align-items:center;overflow:hidden;isolation:isolate;position:relative}
+.cc-welcome h2 {line-height:1.12;letter-spacing:-.048em;overflow-wrap:anywhere}
 .cc-welcome span,.cc-welcome button {display:flex;align-items:center;gap:9px}
-.cc-welcome span {color:#534b83;font-size:14px;font-weight:550}
-.cc-welcome h2 {font-size:clamp(26px,2.7vw,43px);line-height:1.12;letter-spacing:-.048em;margin:12px 0 23px;overflow-wrap:anywhere}
-.wc-layout .cc-welcome button {padding:12px 19px;font-size:14px;border-radius:10px;box-shadow:0 3px 8px #5846cc24}
 .cc-shortcuts,.cc-home-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 .wc-layout .cc-shortcut {display:flex;align-items:center;gap:14px;text-align:left;padding:19px;color:var(--ink)}
 .cc-home strong,.cc-home small {display:block}
@@ -60,16 +52,9 @@
 @media(max-width:1030px){
  .cc-shortcuts {grid-template-columns:repeat(2,minmax(0,1fr))}
  .cc-home-grid {grid-template-columns:minmax(0,1fr)}
- .cc-welcome::before {background:linear-gradient(90deg,#e6e1ff 23%,#e6e1ff00 65%)}
 }
 @media(max-width:600px){
  .cc-home {gap:14px;grid-template-columns:minmax(0,1fr)}
- .cc-welcome {min-height:190px;padding:19px;background-size:auto 76%;background-position:85% bottom}
- .cc-welcome::before {background:linear-gradient(90deg,#e6e1ff 12%,#e6e1ffab 47%,transparent 74%),linear-gradient(#e6e1ff 24%,transparent 38%)}
- .cc-welcome>div {max-width:100%}
- .cc-welcome h2 {max-width:65%;font-size:25px;margin:13px 0 19px}
- .cc-welcome span {font-size:12px}
- .wc-layout .cc-welcome button {font-size:12px;padding:10px 12px}
  .wc-layout .cc-shortcut {padding:13px 10px;gap:8px;border-radius:13px}
  .cc-shortcut small,.cc-detail small {font-size:12px}
  .cc-shortcut strong {font-size:13px}
@@ -84,20 +69,17 @@
  .cc-shortcuts {gap:8px}
  .wc-layout .cc-shortcut {flex-direction:column;align-items:start}
  .cc-row {gap:8px}
- .cc-welcome {background-position:80% bottom}
 }
-.cc-home .cc-welcome h2 {margin:12px 0 7px}
 .cc-priority {margin:0 0 20px;color:#45406d;font-size:15px;line-height:1.45;font-weight:520;overflow-wrap:anywhere}
 .cc-today-actions,.cc-saved,.cc-deadline form>div {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.wc-layout .cc-welcome .cc-quick-add {background:#ffffffcf;color:#4334a2;box-shadow:0 0 0 1px #4d3a9916}
 .cc-saved {padding:12px 16px;border-radius:12px;background:#e0f6ec;color:#115d4d;overflow-wrap:anywhere}
 .cc-saved button,.cc-deadline form>div button {margin-left:auto;background:transparent;color:inherit;padding:6px}
 .cc-deadline {width:min(425px,94vw);border:none;border-radius:20px;padding:24px;color:#272545;box-shadow:0 14px 60px #22195733}
-.cc-deadline::backdrop {background:#19143566}
+.cc-deadline::backdrop {background:#08262057}
 .cc-deadline h2 {margin:0;font-size:22px;letter-spacing:-.6px}
 .cc-deadline label,.cc-deadline form {min-width:0;grid-template-columns:minmax(0,1fr)}
 .cc-deadline input,.cc-deadline select {width:100%;min-width:0;background:#fff;border:1px solid #d9d8e6;border-radius:10px;padding:11px;font:inherit;font-size:16px}
-.cc-deadline button[type=submit] {background:#5840c4}
+.cc-deadline button[type=submit] {background:#125f52;color:white}
 .cc-deadline [role=alert] {color:#af2442;margin:0}
 .cc-coach {background:linear-gradient(130deg,#f8f6ff,white);padding-bottom:20px}
 .cc-coach h2 {margin:12px 0 0}
@@ -109,9 +91,65 @@
 .cc-tick {position:relative}
 .cc-tick::after {content:'';position:absolute;inset:-10px}
 @media(max-width:720px){
- .cc-welcome>div {max-width:100%}
  .cc-welcome .cc-priority {font-size:13px;max-width:63%;margin-bottom:14px}
  .cc-welcome .cc-today-actions button {padding:10px;gap:5px}
- .cc-welcome .cc-quick-add {backdrop-filter:blur(12px)}
- .cc-welcome:before {background:linear-gradient(90deg,#e6e1ff 20%,#e6e1ffcc 50%,transparent 85%),linear-gradient(#e6e1ff 20%,transparent 45%)}
+}
+.campus-ui .cc-home {gap:22px}
+.campus-ui .cc-home .cc-welcome {background:linear-gradient(105deg,#ecf5e8 10%,#d9eee9 65%,#c6e8e0);min-height:clamp(173px,14vw,222px);border-radius:15px;color:#123e35;padding:22px 3%}
+.campus-ui .cc-welcome .cc-landscape {height:100%;width:auto;right:-1%;max-width:57%;mask-image:linear-gradient(to right,transparent,#000 25%)}
+.campus-ui .cc-welcome>div {position:relative;max-width:56%}
+.campus-ui .cc-welcome span,.campus-ui .cc-priority {color:#395e55}
+.campus-ui .cc-welcome span {font-size:13px;font-weight:620}
+.campus-ui .cc-welcome h2 {font-size:clamp(26px,2.45vw,41px);margin:9px 0 5px}
+.campus-ui .cc-priority {font-size:14px;margin:0 0 16px}
+.campus-ui .cc-welcome button {border-radius:8px;font-size:13px;background:#105b4e;padding:10px 14px;box-shadow:none}
+.campus-ui .cc-welcome .cc-quick-add {background:white;color:#145648;box-shadow:0 1px 2px #284f4618}
+.campus-ui .cc-welcome button:hover {background:#103c35;color:white}
+.campus-ui .cc-shortcuts {border-bottom:1px solid var(--line);padding:0 0 18px;gap:3px 16px}
+.campus-ui .cc-shortcut {border:0;border-radius:9px;box-shadow:none;background:transparent;padding:9px 12px;gap:12px}
+.campus-ui .cc-shortcut:hover {background:#f2f7f5}
+.campus-ui .cc-shortcut .cc-icon {width:41px;height:41px;border-radius:11px}
+.campus-ui .cc-home-grid {gap:26px clamp(26px,3.4vw,58px)}
+.campus-ui .cc-panel {border:0;padding:0;background:none;box-shadow:none;border-radius:0}
+.campus-ui .cc-panel-head {margin-bottom:8px}
+.campus-ui .cc-panel h2 {font-size:20px}
+.campus-ui .cc-class i {width:3px}
+.campus-ui .cc-row {min-height:66px;padding:12px 0}
+.campus-ui .cc-row+.cc-row {border-color:var(--line)}
+.campus-ui .cc-row small {margin-top:2px}
+.campus-ui .cc-row .cc-icon {width:39px;height:39px;border-radius:9px}
+.campus-ui .cc-home .cc-date-tab {display:flex;flex-direction:column;justify-content:center;gap:0;font-size:11px;line-height:1.05}
+.cc-date-tab span:first-child {font-size:16px}
+.campus-ui .cc-panel .cc-tick {border-radius:50%;border-color:#9bb3ab}
+.campus-ui .cc-tick:hover {background:#dbf3e7;border-color:var(--accent)}
+.campus-ui .cc-home .cc-next-goals {padding:0;gap:6px;margin:2px 0}
+.campus-ui .cc-next-goals li {border:0;background:var(--fog);padding:9px 12px}
+.campus-ui .cc-panel progress::-webkit-progress-value {background:var(--accent)}
+.campus-ui .cc-panel progress::-webkit-progress-bar {background:#e3ede8}
+.campus-ui .cc-home .cc-coach {background:#f0f5e4;border-radius:13px;padding:20px 23px;align-self:start}
+.campus-ui .cc-coach .cc-icon {background:#deedc6;color:var(--deep);float:right}
+.campus-ui .cc-coach h2 {margin-top:0}
+.campus-ui .cc-coach p {margin:9px 0 16px}
+.campus-ui .cc-coach button {background:#125f52;color:white}
+.campus-ui .cc-coach button:hover {background:var(--deep)}
+@media(max-width:1070px){.campus-ui .cc-shortcut{padding:7px;gap:8px}}
+@media(max-width:720px){
+ .campus-ui .cc-home {gap:15px}
+ .campus-ui .cc-home .cc-welcome {padding:18px}
+ .campus-ui .cc-welcome>div,.campus-ui .cc-welcome h2 {max-width:100%}
+ .campus-ui .cc-welcome .cc-landscape {max-width:48%}
+ .campus-ui .cc-welcome button {padding:10px;font-size:12px}
+ .campus-ui .cc-panel h2 {font-size:18px}
+ .campus-ui .cc-shortcuts {gap:6px;padding-bottom:12px}
+ .campus-ui .cc-shortcut {min-width:0;padding:6px}
+ .campus-ui .cc-shortcut .cc-icon {width:32px;height:33px;border-radius:9px}
+ .campus-ui .cc-shortcut strong {font-size:13px}
+}
+@media(max-width:540px){
+ .campus-ui .cc-home .cc-welcome {padding:17px 15px clamp(109px,36vw,180px)}
+ .campus-ui .cc-welcome .cc-landscape {width:100%;height:auto;max-height:none;max-width:none;right:0;mask-image:none}
+ .campus-ui .cc-welcome .cc-priority {max-width:100%;font-size:13px;margin-bottom:14px}
+ .campus-ui .cc-home .cc-welcome h2 {font-size:24px}
+ .campus-ui .cc-welcome .cc-today-actions {gap:6px}
+ .campus-ui .cc-today-actions button {padding:9px 8px;gap:4px}
 }

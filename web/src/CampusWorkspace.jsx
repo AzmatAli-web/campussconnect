@@ -22,6 +22,7 @@ import './complaints.css';
 
 import './fees.css';
 import './student-web.css';
+import './campus-ui.css';
 
 // Feature tabs are split into on-demand JS chunks so Student login does not
 // download Staff/Admin or resource-management interfaces unnecessarily.
@@ -164,6 +165,13 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
  async function refreshProfile(){
   await act(async()=>{const next=await call('/me');onProfileChange(next);},'Account permissions refreshed.');
  }
+ const [folded,setFolded]=useState(()=>{
+  try{return localStorage.getItem('cc:compact-nav')==='yes';}catch{return false;}
+ });
+ function toggleSidebar(){
+  setFolded(!folded);
+  try{localStorage.setItem('cc:compact-nav',folded?'no':'yes');}catch{ /* Use current session only. */ }
+ }
  const timetableKey=timetablePreferenceKey(profile);
  const notesKey=savedNotesKey(profile);
  const assignmentKey=plannerKey(profile);
@@ -192,7 +200,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
    const body={fullName:values.get('fullName').trim(),registrationNo:values.get('registrationNo').trim()||null};
    act(async()=>onProfileChange(await call('/me',{method:'PATCH',body})),'Profile saved.');
   }}>
-   <p>{profile.emailNormalized}</p>
+   <div className="cc-profile-head"><b>{profile.fullName?.slice(0,1)}</b><div><h2>{profile.fullName}</h2><p>{profile.emailNormalized}</p></div></div>
    <label>Full name<input required minLength={2} maxLength={120} name="fullName" defaultValue={profile.fullName}/></label>
    <label>Registration number (optional)<input minLength={3} maxLength={40} name="registrationNo" defaultValue={profile.registrationNo||''}/></label>
    <button className="wc-primary" disabled={busy}>Save profile</button>
@@ -201,7 +209,7 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
   admin:<Admin {...props}/>
  }[activeTab];
  if(profile.status!=='active')return <div className="wc-locked"><div className="wc-locked-card"><div className="wc-logo">C·</div><h1>Campus account pending</h1><p>Your university profile is {profile.status}. Privileged features will remain unavailable until your account is approved.</p><button onClick={refreshProfile}>Check approval status</button><button onClick={onSignOut}>Sign out</button>{notice&&<p>{notice.text}</p>}</div></div>;
- return <div className="wc-layout">
+ return <div className={'wc-layout campus-ui'+(folded?' is-folded':'')}>
   <AskAI nav={nav} choose={choose} ref={chatRef} key={profile._id}/>
   <aside id="campus-sidebar" ref={sidebar} className={'wc-sidebar '+(menu?'open':'')}
    onKeyDown={event=>{if(menu&&event.key==='Escape'){event.preventDefault();closeMenu();}}}>
@@ -212,10 +220,10 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
   </aside>
   {menu&&<div className="cc-shade" onClick={closeMenu}/>}
   <div className="wc-main">
-   <WorkspaceHeader askAI={()=>chatRef.current?.openChat()} {...{nav,activeTab,choose,menu,menuButton,profile,demoControls}}
+   <WorkspaceHeader folded={folded} toggleSidebar={toggleSidebar} askAI={()=>chatRef.current?.openChat()} {...{nav,activeTab,choose,menu,menuButton,profile,demoControls}}
     toggleMenu={()=>menu?closeMenu():setMenu(true)} refresh={()=>setRevision(n=>n+1)}/>
-   <main className="wc-content">
-    <div className={(activeTab==='overview'&&hasRole(profile,'student'))||['marketplace','lostfound','calendar','events','announcements','fees','complaints','societies','notifications','registrations','study'].includes(activeTab)||nav.find(item=>item.id===activeTab)?.label===titles[activeTab]?'cc-sr-only':'wc-hero'}>
+   <main className="wc-content" data-page={activeTab} key={activeTab}>
+    <div className={(activeTab==='overview'&&hasRole(profile,'student'))||['timetable','marketplace','lostfound','calendar','events','announcements','fees','complaints','societies','notifications','registrations','study'].includes(activeTab)||nav.find(item=>item.id===activeTab)?.label===titles[activeTab]?'cc-sr-only':'wc-hero'}>
      <h1 key={activeTab} className="campus-enter" ref={pageHeading} tabIndex={-1}>{titles[activeTab]}</h1>
     </div>
     {notice&&<div role="status" className={'wc-notice '+notice.kind}><strong>{notice.kind==='success'?'✓':'!'}</strong><p>{notice.text}</p><button aria-label="Dismiss message" onClick={()=>setNotice(null)}>×</button></div>}

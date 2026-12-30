@@ -76,7 +76,7 @@ function PageSearch({nav,choose}){
  }
  return <>
   <button className="cc-search" onClick={open} aria-label="Search pages">
-   <Search size={17}/><span>Search pages</span><kbd>Ctrl K</kbd>
+   <Search size={17}/><span>Find a page…</span><kbd>Ctrl K</kbd>
   </button>
   <dialog ref={dialog} className="cc-finder" aria-label="Search campus pages">
    <div><Search size={19}/><input aria-label="Page name" placeholder="Try deadlines, notes or tickets" value={query}
@@ -115,7 +115,7 @@ export function WorkspaceHeader({folded,toggleSidebar,askAI,nav,activeTab,choose
   <span className="cc-trail">{sections.find(([,links])=>links[activeTab])?.[0]} <ChevronRight size={14}/></span>
   <strong className="cc-current">{nav.find(item=>item.id===activeTab)?.label}</strong>
   <PageSearch nav={nav} choose={choose}/>
-  <button className="cc-ask" aria-label="Ask AI about campus or coursework" aria-haspopup="dialog" onClick={askAI}><Sparkles size={17}/>Ask AI</button>
+  <button className="cc-ask" aria-label="Ask AI about campus or coursework" aria-haspopup="dialog" onClick={askAI}><Sparkles size={17}/><span>Ask AI</span></button>
   {demoControls}
   <button className="cc-refresh" aria-label="Refresh" title="Refresh" onClick={refresh}><RefreshCw size={17}/></button>
   <button aria-label="Open inbox" title="Messages" onClick={()=>choose('messages')}><MessagesSquare size={20}/></button>

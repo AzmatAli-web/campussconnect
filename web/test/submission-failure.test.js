@@ -4,7 +4,7 @@ import {submissionFailure} from '../src/submission-failure.js';
 
 for(const workflow of ['faculty','registration']){
  test(workflow+' offers retry on network and gateway failures',()=>{
-  for(const error of [{code:'NETWORK_UNAVAILABLE'},{status:502},{status:503},{status:504}]){
+  for(const error of [{code:'NETWORK_UNAVAILABLE'},{code:'NETWORK_TIMEOUT'},{status:502},{status:503},{status:504}]){
    assert.equal(submissionFailure(workflow,error).retry,true);
   }
  });

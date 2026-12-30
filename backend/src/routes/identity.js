@@ -8,13 +8,16 @@ import {assertVerifiedCampusIdentity,validateBootstrap,validateProfilePatch,newU
 const data=doc=>({data:doc.toObject?doc.toObject():doc});
 export function identityRouter({config,firebaseAuth}) {
  const router=Router();
- router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
- router.use(requireFirebaseAuth(firebaseAuth));
- router.use((_req,_res,next)=>{
-  if (!config.universityId || mongoose.connection.readyState!==1) return next(new HttpError(503,'SERVICE_NOT_READY','Campus or database not configured'));
-  next();
- });
- router.post('/auth/bootstrap-profile',asyncHandler(async(req,res)=>{
+ // Do not install authentication on the entire /api/v1 mount.
+ // Other routers authenticate their own endpoints, including their role checks.
+ const identityAuth=[
+  requireFirebaseAuth(firebaseAuth),
+  (_req,_res,next)=>{
+   if (!config.universityId || mongoose.connection.readyState!==1) return next(new HttpError(503,'SERVICE_NOT_READY','Campus or database not configured'));
+   next();
+  }
+ ];
+ router.post('/auth/bootstrap-profile',identityAuth,asyncHandler(async(req,res)=>{
   const email=assertVerifiedCampusIdentity(req.firebaseClaims,config.domains,config.pilotAccount);
   const input=validateBootstrap(req.body);
   const existing=await User.findOne({firebaseUid:req.firebaseClaims.uid});
@@ -49,9 +52,9 @@ export function identityRouter({config,firebaseAuth}) {
   await checkAdminSession(config,user,req.firebaseClaims);
   req.currentUser=user;next();
  });
- router.get('/me',own,(req,res)=>res.json(data(req.currentUser)));
- router.get('/me/roles',own,(req,res)=>res.json({data:{activeRoles:effectiveRoles(req.currentUser),status:req.currentUser.status,requestedRole:req.currentUser.requestedRole}}));
- router.patch('/me',own,asyncHandler(async(req,res)=>{
+ router.get('/me',identityAuth,own,(req,res)=>res.json(data(req.currentUser)));
+ router.get('/me/roles',identityAuth,own,(req,res)=>res.json({data:{activeRoles:effectiveRoles(req.currentUser),status:req.currentUser.status,requestedRole:req.currentUser.requestedRole}}));
+ router.patch('/me',identityAuth,own,asyncHandler(async(req,res)=>{
   const update=validateProfilePatch(req.body);
   if (Object.hasOwn(update,'departmentId')) throw new HttpError(422,'DEPARTMENT_NOT_SUPPORTED','Department selection not enabled');
   const changed=await User.findOneAndUpdate({_id:req.currentUser._id,universityId:config.universityId},{$set:update},{new:true,runValidators:true});

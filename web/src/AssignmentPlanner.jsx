@@ -7,7 +7,7 @@ import {downloadAssignmentCalendar} from './assignment-calendar.js';
 const empty = {title:'',course:'',due:'',priority:'medium'};
 const labels = {completed:'Completed',overdue:'Overdue',today:'Due today',upcoming:'Upcoming'};
 
-export default function AssignmentPlanner({storageKey}) {
+export default function AssignmentPlanner({storageKey,openBackup}) {
  const [rows,setRows] = useState(()=>readAssignments(storageKey));
  const [form,setForm] = useState(empty),[edit,setEdit] = useState(null),[remove,setRemove] = useState(null);
  const [filter,setFilter] = useState('open'),[error,setError] = useState(''),[message,setMessage] = useState('');
@@ -60,7 +60,8 @@ export default function AssignmentPlanner({storageKey}) {
  return <div className="wc-stack wc-planner">
   <section className="wc-panel">
    <div className="wc-head"><div><h2>{edit?'Edit assignment':'Add an assignment'}</h2>
-    <p>Reminders stay in this browser. Submit your work through your course portal.</p></div></div>
+    <p>Reminders stay in this browser unless you save a private cloud backup. Submit work through your course portal.</p></div>
+    {openBackup&&<button className="wc-outline" type="button" onClick={openBackup}>Planner backup</button>}</div>
    <form className="wc-form" onSubmit={submit}>
     <label>Assignment title<input ref={titleInput} required maxLength={100} value={form.title}
      onChange={event=>setForm({...form,title:event.target.value})}/></label>

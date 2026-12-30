@@ -8,9 +8,13 @@ The integrated development prototype is documented in the [Milestone 120 FYP han
 
 The repository includes automated QA and an isolated Admin Lab. The development environment has a recorded student sign-in and dashboard check. Live acceptance of privileged roles, physical Android validation and a production release remain pending. See the [pilot acceptance record](docs/PILOT_ACCEPTANCE_RECORD.md) and [release QA guide](docs/RELEASE_QA.md).
 
+## Private planner backup
+
+See [Planner backup](docs/PLANNER_BACKUP.md) for manual cross-device transfer, supported data, and privacy/validation limits.
+
 ## Personal assignment tracker
 
-Active students can add, edit, complete, reopen and remove personal deadline reminders under **Assignment Tracker**. Due-date labels follow Pakistan Standard Time. Reminders stay in the current browser under the campus account's profile key. They are not synced, shared with faculty, or used as official submission records. Clearing browser data removes the planner entries.
+Active students can add, edit, complete, reopen and remove personal deadline reminders under **Assignment Tracker**. Due-date labels follow Pakistan Standard Time. Reminders stay in the current browser under the campus account's profile key. They are not automatically synced, shared with faculty, or used as official submission records. Clearing browser data removes local planner entries. Signed-in students can explicitly save and restore private cloud backups of assignments and weekly goals using Planner backup (My profile on web, Overview on Android). Study time blocks remain device-local.
 
 ## Milestone 40 recovery and mobile web QA
 
@@ -70,7 +74,11 @@ Students can browse published events and see aggregate seat counts and their own
 
 ## Verify the integrated checkout
 
-From the repository root on Windows, run `scripts/verify-all.ps1` for the project's checks. The milestone sections above describe the features at their original review dates.
+From the repository root, run `scripts/verify-all.ps1` on Windows or
+`bash scripts/verify-all.sh` on Linux/macOS. These use isolated fixtures, not production services.
+For a faster web/backend pass on Linux, use `bash scripts/verify-all.sh --skip-flutter --skip-integration`.
+Add `--browser` to include the fixture-only Chromium suite. See [reliability and verification](docs/PROJECT_RELIABILITY_PASS.md).
+The milestone sections above describe the features at their original review dates.
 
 ## Local run
 

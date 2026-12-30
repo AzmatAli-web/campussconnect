@@ -14,6 +14,7 @@ import '../services/live_diagnostics.dart';
 import '../services/dashboard_feeds.dart';
 import 'timetable_panel.dart';
 import 'assignment_tracker.dart';
+import 'planner_backup_screen.dart';
 import 'study_planner.dart';
 import 'campus_calendar.dart';
 import '../services/study_plan.dart';
@@ -345,6 +346,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
             OutlinedButton(onPressed:()=>_openStudyPage(CampusCalendar(api:widget.api,accountKey:_accountKey)),child:const Text('Campus calendar')),
             OutlinedButton(onPressed:()=>_openStudyPage(StudyPlanner(accountKey:_accountKey)),child:const Text('Weekly study planner')),
             OutlinedButton(onPressed:()=>_openStudyPage(AssignmentTracker(accountKey:_accountKey)),child:const Text('My assignments')),
+            if(!widget.previewMode)OutlinedButton(onPressed:()=>_openStudyPage(PlannerBackupScreen(api:widget.api,accountKey:_accountKey)),child:const Text('Planner backup')),
           ]),
         ],
         SizedBox(width: double.infinity,

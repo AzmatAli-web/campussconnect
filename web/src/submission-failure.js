@@ -1,5 +1,5 @@
 export function submissionFailure(workflow,error) {
- const retry=error.code==='NETWORK_UNAVAILABLE'||[502,503,504].includes(error.status);
+ const retry=['NETWORK_UNAVAILABLE','NETWORK_TIMEOUT'].includes(error.code)||[502,503,504].includes(error.status);
  if(workflow==='registration'){
   if(retry||error.code==='REQUEST_IN_PROGRESS')return {retry:true,text:'Confirmation is pending. Retry this registration using the same request.'};
   if(error.code==='ALREADY_REGISTERED')return {refresh:true,text:'A registration already exists. Check My registrations for your receipt.'};

@@ -63,6 +63,15 @@ class _AssignmentTrackerState extends State<AssignmentTracker> {
     await save([for(final row in items) if(row.id!=item.id)row,item]);
   }
 
+  Future<void> remove(Assignment row) async {
+    final confirmed=await showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(
+      title:const Text('Remove assignment?'),content:Text(row.title),actions:[
+        TextButton(onPressed:()=>Navigator.pop(dialog,false),child:const Text('Cancel')),
+        TextButton(onPressed:()=>Navigator.pop(dialog,true),child:const Text('Remove')),
+      ]));
+    if(confirmed==true&&mounted)await save(items.where((item)=>item.id!=row.id).toList());
+  }
+
   Future<void> export() async {
     final calendar=assignmentCalendar(items,DateTime.now());
     if(calendar==null)return;
@@ -94,9 +103,10 @@ class _AssignmentTrackerState extends State<AssignmentTracker> {
         else ...[
           Text('$overdue overdue · $week due in the next 7 days · ${open.where((r)=>r.priority==AssignmentPriority.high).length} high priority'),
           Wrap(spacing:8,children:[
-            FilledButton(onPressed:busy?null:()=>edit(),child:const Text('Add assignment')),
+            FilledButton(onPressed:busy||items.length>=60?null:()=>edit(),child:const Text('Add assignment')),
             OutlinedButton(onPressed:busy||open.isEmpty?null:export,child:const Text('Export open deadlines')),
           ]),
+          if(items.length>=60)const Text('Planner limit: remove an assignment before adding another.'),
           if(items.isNotEmpty)...[
             TextField(decoration:const InputDecoration(labelText:'Search assignments by title or course'),
               onChanged:(v)=>setState(()=>query=v.trim().toLowerCase())),
@@ -111,7 +121,10 @@ class _AssignmentTrackerState extends State<AssignmentTracker> {
             title:Text(row.title),
             subtitle:Text([if(row.course.isNotEmpty)row.course,row.due.toIso8601String().substring(0,10),
               row.priority.name,if(row.done)'Completed' else if(row.due.isBefore(today))'Overdue'].join(' · ')),
-            trailing:IconButton(tooltip:'Edit assignment',icon:const Icon(Icons.edit),onPressed:busy?null:()=>edit(row)),
+            trailing:Wrap(spacing:0,children:[
+              IconButton(tooltip:'Edit assignment',icon:const Icon(Icons.edit),onPressed:busy?null:()=>edit(row)),
+              IconButton(tooltip:'Remove assignment',icon:const Icon(Icons.delete_outline),onPressed:busy?null:()=>remove(row)),
+            ]),
           )),
         ],
       ]));
@@ -133,9 +146,9 @@ class _EditorState extends State<_Editor> {
   Widget build(BuildContext context)=>AlertDialog(
     title:Text(widget.item==null?'New assignment':'Edit assignment'),
     content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextFormField(initialValue:title,maxLength:120,decoration:const InputDecoration(labelText:'Assignment title'),
+      TextFormField(initialValue:title,maxLength:100,decoration:const InputDecoration(labelText:'Assignment title'),
         onChanged:(v)=>setState(()=>title=v)),
-      TextFormField(initialValue:course,maxLength:80,decoration:const InputDecoration(labelText:'Course (optional)'),onChanged:(v)=>course=v),
+      TextFormField(initialValue:course,maxLength:40,decoration:const InputDecoration(labelText:'Course (optional)'),onChanged:(v)=>course=v),
       TextButton(onPressed:() async {
         final picked=await showDatePicker(context:context,initialDate:due,firstDate:DateTime(2000),lastDate:DateTime(2100,12,31));
         if(picked!=null&&mounted)setState(()=>due=DateTime.utc(picked.year,picked.month,picked.day));

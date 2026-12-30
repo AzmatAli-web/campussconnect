@@ -5,7 +5,7 @@ import {readAssignments} from './assignment-planner.js';
 import {goalsKey,thisCampusWeek,shiftWeek,readGoals,writeGoals,goalFields,goalComplete,weekProgress,MAX_WEEKLY_GOALS,MAX_STORED_GOALS} from './weekly-goals.js';
 import './study-planner.css';
 
-export default function StudyPlanner({assignmentKey,askAI}){
+export default function StudyPlanner({assignmentKey,askAI,openBackup}){
  const key=goalsKey(assignmentKey);
  const [week,setWeek]=useState(thisCampusWeek);
  const [goals,setGoals]=useState(()=>readGoals(key));
@@ -53,7 +53,8 @@ export default function StudyPlanner({assignmentKey,askAI}){
   <FocusTimer account={assignmentKey} askAI={askAI}/>
   <section className="wc-panel">
    <div className="wc-head"><div><span className="wc-kicker">PERSONAL LEARNING PLAN</span>
-    <h2>Weekly study goals</h2><p>Goals stay in this browser and campus account, not in official academic records.</p></div></div>
+    <h2>Weekly study goals</h2><p>Goals are personal. Use Planner backup to copy them across devices.</p></div>
+    {openBackup&&<button className="wc-outline" type="button" onClick={openBackup}>Planner backup</button>}</div>
    <div className="wc-study-week">
     <button type="button" className="wc-outline" aria-label="Previous week" title="Previous week" onClick={()=>setWeek(shiftWeek(week,-1))}><ChevronLeft size={17}/></button>
     <strong>Week starting <time dateTime={week}>{week}</time> (PKT)</strong>

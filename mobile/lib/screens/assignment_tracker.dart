@@ -133,11 +133,11 @@ class _EditorState extends State<_Editor> {
   Widget build(BuildContext context)=>AlertDialog(
     title:Text(widget.item==null?'New assignment':'Edit assignment'),
     content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextFormField(initialValue:title,maxLength:120,decoration:const InputDecoration(labelText:'Assignment title'),
+      TextFormField(initialValue:title,maxLength:100,decoration:const InputDecoration(labelText:'Assignment title'),
         onChanged:(v)=>setState(()=>title=v)),
-      TextFormField(initialValue:course,maxLength:80,decoration:const InputDecoration(labelText:'Course (optional)'),onChanged:(v)=>course=v),
+      TextFormField(initialValue:course,maxLength:40,decoration:const InputDecoration(labelText:'Course (optional)'),onChanged:(v)=>course=v),
       TextButton(onPressed:() async {
-        final picked=await showDatePicker(context:context,initialDate:due,firstDate:DateTime(2000),lastDate:DateTime(2100,12,31));
+        final picked=await showDatePicker(context:context,initialDate:due,firstDate:DateTime(2000),lastDate:DateTime(2099,12,31));
         if(picked!=null&&mounted)setState(()=>due=DateTime.utc(picked.year,picked.month,picked.day));
       },child:Text('Due ${due.toIso8601String().substring(0,10)}')),
       DropdownButtonFormField<AssignmentPriority>(initialValue:priority,decoration:const InputDecoration(labelText:'Priority'),

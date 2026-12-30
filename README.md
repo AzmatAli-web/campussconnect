@@ -8,9 +8,13 @@ The integrated development prototype is documented in the [Milestone 120 FYP han
 
 The repository includes automated QA and an isolated Admin Lab. The development environment has a recorded student sign-in and dashboard check. Live acceptance of privileged roles, physical Android validation and a production release remain pending. See the [pilot acceptance record](docs/PILOT_ACCEPTANCE_RECORD.md) and [release QA guide](docs/RELEASE_QA.md).
 
+## Private planner backup
+
+See [Planner backup](docs/PLANNER_BACKUP.md) for manual cross-device transfer, supported data, and privacy/validation limits.
+
 ## Personal assignment tracker
 
-Active students can add, edit, complete, reopen and remove personal deadline reminders under **Assignment Tracker**. Due-date labels follow Pakistan Standard Time. Reminders stay in the current browser under the campus account's profile key. They are not synced, shared with faculty, or used as official submission records. Clearing browser data removes the planner entries.
+Active students can add, edit, complete, reopen and remove personal deadline reminders under **Assignment Tracker**. Due-date labels follow Pakistan Standard Time. Reminders stay in the current browser under the campus account's profile key. They are not automatically synced, shared with faculty, or used as official submission records. Clearing browser data removes local planner entries. Signed-in students can explicitly save and restore private cloud backups of assignments and weekly goals using Planner backup (My profile on web, Overview on Android). Study time blocks remain device-local.
 
 ## Milestone 40 recovery and mobile web QA
 

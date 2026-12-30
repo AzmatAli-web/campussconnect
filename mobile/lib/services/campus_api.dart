@@ -162,6 +162,16 @@ class CampusApi {
     }
   }
 
+  Future<Json> plannerBackup() async => asJson(await _request('/me/planner-backup'));
+
+  Future<Json> savePlannerBackup(int revision,List<Json> assignments,List<Json> goals) async =>
+      asJson(await _request('/me/planner-backup',method:'POST',body:{
+        'revision':revision,'assignments':assignments,'goals':goals,
+      }));
+
+  Future<Json> clearPlannerBackup(int revision) async =>
+      asJson(await _request('/me/planner-backup/clear',method:'POST',body:{'revision':revision}));
+
   Future<CampusProfile> getProfile() async =>
       CampusProfile.fromJson(asJson(await _request('/me')));
 

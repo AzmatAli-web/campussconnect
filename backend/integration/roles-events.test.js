@@ -1,3 +1,4 @@
+import {PlannerBackup} from '../src/models/planner-backup.js';
 import {KnowledgeSource} from '../src/models/knowledge-source.js';
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -81,7 +82,7 @@ before(async()=>{
   binary:{version:process.env.MONGOMS_VERSION||'7.0.24'}
  });
  await mongoose.connect(mongo.getUri(),{autoIndex:true});
- for(const model of [KnowledgeSource,Conversation,ConversationReport,Message,User,Event,EventRegistration,Announcement,
+ for(const model of [PlannerBackup,KnowledgeSource,Conversation,ConversationReport,Message,User,Event,EventRegistration,Announcement,
   Society,SocietyManagerAssignment,IdempotencyKey,AdminBootstrap,AuditLog,StaffInvitation,TimetableSlot,AcademicResource,StudentComplaint,FeeInvoice,FeePaymentRecord,MarketplaceListing,MarketplaceReport,LostFoundItem,SocietyMembership,CampusNotification,AnnouncementNotificationRead,NotificationPushDevice]){
   await model.createIndexes();
  }
@@ -125,6 +126,32 @@ test('identity and ordinary campus requests each verify the Firebase token exact
  assert.equal(denied.status,401);
  assert.equal(calls,2);
  assert.match(denied.headers['cache-control'],/no-store/);
+});
+
+test('student planner backup is private and revision-checked across devices',async()=>{
+ const path='/api/v1/me/planner-backup';
+ const first=auth('fixture-student-00'),second=auth('fixture-student-01');
+ const empty=await request(app).get(path).set(first);
+ assert.equal(empty.status,200);assert.equal(empty.body.data.revision,0);
+ const assignment={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',title:'Private deadline',course:'CS',due:'2027-01-10',priority:'high',done:false};
+ const goal={id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',title:'Revision',week:'2027-01-04',assignmentId:assignment.id,done:false};
+ const body={revision:0,assignments:[assignment],goals:[goal]};
+ const responses=await Promise.all([request(app).post(path).set(first).send(body),request(app).post(path).set(first).send(body)]);
+ assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);
+ assert.equal(responses.find(r=>r.status===409).body.error.code,'PLANNER_CONFLICT');
+ const mine=await request(app).get(path).set(first);
+ assert.deepEqual(mine.body.data.assignments,[assignment]);assert.deepEqual(mine.body.data.goals,[goal]);
+ assert.equal(mine.body.data.revision,1);assert.match(mine.headers['cache-control'],/no-store/);
+ const other=await request(app).get(path).set(second);
+ assert.equal(other.body.data.hasBackup,false);assert.deepEqual(other.body.data.assignments,[]);
+ const injection=await request(app).post(path).set(second).send({...body,userId:students[0]._id});
+ assert.equal(injection.status,422);
+ assert.equal((await request(app).get(path)).status,401);
+ const cleared=await request(app).post(path+'/clear').set(first).send({revision:1});
+ assert.equal(cleared.status,200);assert.equal(cleared.body.data.revision,2);
+ assert.equal(cleared.body.data.hasBackup,false);assert.deepEqual(cleared.body.data.assignments,[]);
+ assert.equal((await request(app).post(path).set(first).send({...body,revision:1})).status,409);
+ assert.equal((await request(app).post(path).set(first).send({...body,revision:2})).status,200);
 });
 
 test('Admin is not accessible without a test fixture token or to ordinary students',async()=>{

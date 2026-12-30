@@ -1,3 +1,4 @@
+import {plannerBackupRouter} from './routes/planner-backup.js';
 import {knowledgeSourcesRouter} from './routes/knowledge-sources.js';
 import {conversationsRouter} from './routes/conversations.js';
 import express from 'express';
@@ -41,6 +42,7 @@ export function createApp({config,firebaseAuth,scanPdf}) {
   app.use('/api/v1',rateLimit(options));
  }
  // Throttle before parsing JSON so rejected clients do not consume parser work.
+ app.use('/api/v1/me/planner-backup',plannerBackupRouter({config,firebaseAuth}));
  app.use(express.json({limit:'32kb',strict:true}));
  const revision=process.env.RAILWAY_GIT_COMMIT_SHA;
  const liveStatus={status:'alive'};

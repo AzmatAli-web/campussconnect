@@ -35,6 +35,7 @@ const MarketplacePage=lazy(()=>import('./MarketplacePage.jsx'));
 const LostFoundPage=lazy(()=>import('./LostFoundPage.jsx'));
 const SocietiesPage=lazy(()=>import('./SocietiesPage.jsx'));
 const NotificationsPage=lazy(()=>import('./NotificationsPage.jsx'));
+const PlannerBackup=lazy(()=>import('./PlannerBackup.jsx'));
 const AssignmentPlanner=lazy(()=>import('./AssignmentPlanner.jsx'));
 const StudentOverview=lazy(()=>import('./StudentOverview.jsx'));
 const StudyPlanner=lazy(()=>import('./StudyPlanner.jsx'));
@@ -186,8 +187,8 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
   announcements:<Announcements {...props} revision={revision}/>,
   timetable:<TimetablePage key={timetableKey??'timetable'} preferenceKey={timetableKey} {...props}/>,
   resources:<AcademicResourcesPage key={notesKey??'resources'} notesKey={notesKey} {...props}/>,
-  assignments:<AssignmentPlanner key={assignmentKey??'assignments'} storageKey={assignmentKey}/>,
-  study:<StudyPlanner askAI={props.askAI} key={assignmentKey??'study'} assignmentKey={assignmentKey}/>,
+  assignments:<AssignmentPlanner key={assignmentKey??'assignments'} storageKey={assignmentKey} openBackup={user.demoRequest?null:()=>choose('profile')}/>,
+  study:<StudyPlanner askAI={props.askAI} key={assignmentKey??'study'} assignmentKey={assignmentKey} openBackup={user.demoRequest?null:()=>choose('profile')}/>,
   calendar:<CampusCalendar key={assignmentKey??'calendar'} assignmentKey={assignmentKey} preferenceKey={timetableKey} call={call}/>,
   marketplace:<MarketplacePage {...props}/>,
   lostfound:<LostFoundPage {...props}/>,
@@ -205,7 +206,8 @@ export default function CampusWorkspace({user,profile,onSignOut,onProfileChange,
    <label>Full name<input required minLength={2} maxLength={120} name="fullName" defaultValue={profile.fullName}/></label>
    <label>Registration number (optional)<input minLength={3} maxLength={40} name="registrationNo" defaultValue={profile.registrationNo||''}/></label>
    <button className="wc-primary" disabled={busy}>Save profile</button>
-  </form>{user?.auth&&<AuthenticatorSetup key={user.uid} user={user}/>}</>,
+  </form>{assignmentKey&&!user.demoRequest&&<PlannerBackup key={assignmentKey} assignmentKey={assignmentKey} call={call}/>}
+   {user?.auth&&<AuthenticatorSetup key={user.uid} user={user}/>}</>,
   organizer:<Organizer {...props}/>,
   admin:<Admin {...props}/>
  }[activeTab];

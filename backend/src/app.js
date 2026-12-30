@@ -24,11 +24,13 @@ export function createApp({config,firebaseAuth,scanPdf}) {
  app.disable('x-powered-by');
  app.use(helmet());
  app.use(cors({origin:config.corsOrigin,methods:['GET','POST','PATCH','DELETE','OPTIONS']}));
- app.use(express.json({limit:'32kb',strict:true}));
+ // Default to no-store before any authenticated response, parser error or throttle.
+ app.use('/api/v1',(_req,res,next)=>{res.set('Cache-Control','no-store');next();});
  // In-memory integration suites issue hundreds of requests against one app instance.
  // Disable throttling only for NODE_ENV=test; development/production remain rate-limited.
  if(config.nodeEnv!=='test'){
-  const options={windowMs:15*60*1000,limit:120,standardHeaders:'draft-7',legacyHeaders:false};
+  const options={windowMs:15*60*1000,limit:120,standardHeaders:'draft-7',legacyHeaders:false,
+   handler:(_req,res)=>res.status(429).json({error:{code:'RATE_LIMITED',message:'Too many campus requests. Please wait and try again.'}})};
   // Enable only for a service accepting traffic exclusively from Railway's public HTTP edge.
   if(config.railwayEdgeOnly)options.keyGenerator=req=>{
    const address=req.get('x-real-ip');
@@ -38,6 +40,8 @@ export function createApp({config,firebaseAuth,scanPdf}) {
   };
   app.use('/api/v1',rateLimit(options));
  }
+ // Throttle before parsing JSON so rejected clients do not consume parser work.
+ app.use(express.json({limit:'32kb',strict:true}));
  const revision=process.env.RAILWAY_GIT_COMMIT_SHA;
  const liveStatus={status:'alive'};
  if(typeof revision==='string' && /^[a-f0-9]{40}$/i.test(revision))liveStatus.revision=revision;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:campusconnect_mobile/models/campus_models.dart';
@@ -26,6 +27,35 @@ const demoProfile = CampusProfile(
 );
 
 void main() {
+  test('a stalled token refresh fails before any HTTP request', () async {
+    final stalled = Completer<String>();
+    var calls = 0;
+    final api = CampusApi(
+      idTokenProvider: () => stalled.future,
+      requestTimeout: const Duration(milliseconds: 15),
+      client: MockClient((_) async {
+        calls++;
+        return http.Response('{"data":[]}', 200);
+      }),
+    );
+    addTearDown(api.dispose);
+    await expectLater(api.getEvents(), throwsA(isA<CampusApiException>()
+      .having((error) => error.code, 'code', 'NETWORK_TIMEOUT')));
+    stalled.complete('late-token');
+    await Future<void>.delayed(Duration.zero);
+    expect(calls, 0);
+  });
+
+  test('an empty session token does not reach the network', () async {
+    final api = CampusApi(
+      idTokenProvider: () async => '',
+      client: MockClient((_) async => throw StateError('Unexpected request')),
+    );
+    addTearDown(api.dispose);
+    await expectLater(api.getEvents(), throwsA(isA<CampusApiException>()
+      .having((error) => error.code, 'code', 'AUTH_REQUIRED')));
+  });
+
   test('invalid success envelopes are reported as campus API errors',() async {
     final api=CampusApi(idTokenProvider:()async=>'token',
       client:MockClient((_) async=>http.Response('[]',200)));

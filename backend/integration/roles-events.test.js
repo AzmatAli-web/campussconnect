@@ -106,6 +106,27 @@ after(async()=>{
  if(config.marketplaceUploadDir) await rm(config.marketplaceUploadDir,{recursive:true,force:true});
 },{timeout:60000});
 
+test('identity and ordinary campus requests each verify the Firebase token exactly once',async()=>{
+ let calls=0;
+ const countedFirebase={...mockFirebase,async verifyIdToken(token,checkRevoked){
+  calls++;
+  assert.equal(checkRevoked,true);
+  return mockFirebase.verifyIdToken(token);
+ }};
+ const scoped=createApp({config,firebaseAuth:countedFirebase});
+ const identity=await request(scoped).get('/api/v1/me').set(auth('fixture-manager'));
+ assert.equal(identity.status,200);
+ assert.equal(calls,1);
+ const events=await request(scoped).get('/api/v1/events?limit=1').set(auth('fixture-manager'));
+ assert.equal(events.status,200);
+ assert.equal(calls,2);
+ assert.match(events.headers['cache-control'],/no-store/);
+ const denied=await request(scoped).get('/api/v1/events');
+ assert.equal(denied.status,401);
+ assert.equal(calls,2);
+ assert.match(denied.headers['cache-control'],/no-store/);
+});
+
 test('Admin is not accessible without a test fixture token or to ordinary students',async()=>{
  const noAuth=await request(app).get('/api/v1/admin/users');
  assert.equal(noAuth.status,401);

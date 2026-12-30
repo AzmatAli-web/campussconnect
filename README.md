@@ -70,7 +70,11 @@ Students can browse published events and see aggregate seat counts and their own
 
 ## Verify the integrated checkout
 
-From the repository root on Windows, run `scripts/verify-all.ps1` for the project's checks. The milestone sections above describe the features at their original review dates.
+From the repository root, run `scripts/verify-all.ps1` on Windows or
+`bash scripts/verify-all.sh` on Linux/macOS. These use isolated fixtures, not production services.
+For a faster web/backend pass on Linux, use `bash scripts/verify-all.sh --skip-flutter --skip-integration`.
+Add `--browser` to include the fixture-only Chromium suite. See [reliability and verification](docs/PROJECT_RELIABILITY_PASS.md).
+The milestone sections above describe the features at their original review dates.
 
 ## Local run
 

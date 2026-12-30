@@ -49,16 +49,28 @@ class CampusApi {
         '${baseUri.toString()}${path.startsWith('/') ? path : '/$path'}',
       );
 
+  // A stalled Firebase token refresh must not leave a screen waiting forever.
+  Future<String> _token() async {
+    try {
+      final token = await idTokenProvider().timeout(requestTimeout);
+      if (token.isEmpty) {
+        throw const CampusApiException('AUTH_REQUIRED', 'Please sign in again.');
+      }
+      return token;
+    } on TimeoutException {
+      throw const CampusApiException(
+        'NETWORK_TIMEOUT', 'Campus sign-in timed out. Check your connection and retry.',
+      );
+    }
+  }
+
   Future<dynamic> _request(
     String path, {
     String method = 'GET',
     Json? body,
     Map<String, String> extraHeaders = const {},
   }) async {
-    final token = await idTokenProvider();
-    if (token.isEmpty) {
-      throw const CampusApiException('AUTH_REQUIRED', 'Please sign in again.');
-    }
+    final token = await _token();
     final request = http.Request(method, _endpoint(path));
     request.headers.addAll({
       'Authorization': 'Bearer $token',
@@ -291,10 +303,7 @@ class CampusApi {
     if(!RegExp(r'^[a-f0-9]{24}$').hasMatch(resource.id)) {
       throw const CampusApiException('INVALID_RESOURCE', 'Invalid resource identifier.');
     }
-    final token = await idTokenProvider();
-    if(token.isEmpty) {
-      throw const CampusApiException('AUTH_REQUIRED', 'Sign in again to download notes.');
-    }
+    final token = await _token();
     http.Response response;
     try {
       response=await client.get(_endpoint('/resources/${resource.id}/file'),
@@ -437,8 +446,7 @@ class CampusApi {
 
   /// Authenticated binary image, not an open URL.
   Future<Uint8List> downloadMarketplacePhoto(String id) async {
-    final token=await idTokenProvider();
-    if(token.isEmpty)throw const CampusApiException('AUTH_REQUIRED','Sign in again.');
+    final token=await _token();
     late http.Response response;
     try{
       response=await client.get(_endpoint('/marketplace/${Uri.encodeComponent(id)}/image'),
@@ -477,8 +485,7 @@ class CampusApi {
       throw const CampusApiException(
         'INVALID_MARKET_IMAGE','Choose JPEG, PNG or WebP.');
     }
-    final token=await idTokenProvider();
-    if(token.isEmpty)throw const CampusApiException('AUTH_REQUIRED','Sign in again.');
+    final token=await _token();
     final request=http.MultipartRequest('POST',
       _endpoint('/marketplace/${Uri.encodeComponent(id)}/image'));
     request.headers['Authorization']='Bearer $token';

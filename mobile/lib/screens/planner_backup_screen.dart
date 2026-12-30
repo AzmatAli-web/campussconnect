@@ -11,7 +11,18 @@ class PlannerBackupScreen extends StatefulWidget {
 }
 class _PlannerBackupScreenState extends State<PlannerBackupScreen> {
   PlannerSnapshot? cloud;
-  bool busy=false;
+  bool busy=false,recoverable=false;
+  @override
+  void initState(){
+    super.initState();
+    checkRecovery();
+  }
+  Future<void> checkRecovery() async {
+    try{
+      final previous=await PlannerSnapshot.previous(widget.accountKey);
+      if(mounted)setState(()=>recoverable=previous!=null);
+    }catch(_){/* An invalid recovery copy is never applied. */}
+  }
   String? error,notice;
   Future<void> run(Future<void> Function() work) async {
     if(busy)return;
@@ -47,7 +58,16 @@ class _PlannerBackupScreenState extends State<PlannerBackupScreen> {
     if(!mounted||!await confirm('Replace ${local.summary} on this device with ${cloud!.summary} from the cloud?'))return;
     if(!mounted)return;
     await cloud!.restore(widget.accountKey,local);
-    if(mounted)setState(()=>notice='Planner restored. Return to Overview to see your changes.');
+    if(mounted)setState((){recoverable=true;notice='Planner restored. Return to Overview to see your changes.';});
+  });
+  Future<void> recover() async =>run(()async{
+    final previous=await PlannerSnapshot.previous(widget.accountKey);
+    if(previous==null)throw StateError('No previous device copy is available.');
+    final local=await PlannerSnapshot.read(widget.accountKey);
+    if(!mounted||!await confirm('Replace ${local.summary} with the previous device copy (${previous.summary})? The cloud copy is unchanged.'))return;
+    if(!mounted)return;
+    await previous.restore(widget.accountKey,local);
+    if(mounted)setState(()=>notice='Previous device copy restored. The cloud copy is unchanged.');
   });
   Future<void> clear() async =>run(()async{
     if(!await confirm('Remove the cloud copy? Your local assignments and goals will remain.'))return;
@@ -68,6 +88,7 @@ class _PlannerBackupScreenState extends State<PlannerBackupScreen> {
       FilledButton(onPressed:busy||cloud==null?null:backup,child:const Text('Save to cloud')),
       OutlinedButton(onPressed:busy||cloud?.hasBackup!=true?null:restore,child:const Text('Restore to this device')),
       TextButton(onPressed:busy||cloud?.hasBackup!=true?null:clear,child:const Text('Clear cloud backup')),
+      if(recoverable)OutlinedButton(onPressed:busy?null:recover,child:const Text('Restore previous device copy')),
       if(busy)const LinearProgressIndicator(),
       if(error!=null)Text(error!),if(notice!=null)Text(notice!),
     ]),

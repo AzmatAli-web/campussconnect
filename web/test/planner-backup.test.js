@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {localPlanner,restorePlanner,checkedCloud} from '../src/planner-backup.js';
+import {localPlanner,restorePlanner,checkedCloud,previousPlanner} from '../src/planner-backup.js';
 const key='campusconnect:assignment-planner:v1:campus:student';
 const goalKey=key.replace(':assignment-planner:',':weekly-goals:');
 const a={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',title:'Private',course:'CS',due:'2027-01-10',priority:'high',done:false};
@@ -18,6 +18,10 @@ test('restore is explicit, preserves previous local data and stays account scope
  assert.deepEqual(localPlanner(key,s).goals,[g]);
  assert.equal(s.getItem('other-account'),'untouched');
  assert.deepEqual(JSON.parse(s.getItem(key+':before-cloud-restore')),[null,null]);
+ const previous=previousPlanner(key,s);
+ restorePlanner(key,previous,localPlanner(key,s),s);
+ assert.deepEqual(localPlanner(key,s).assignments,[]);
+ assert.deepEqual(previousPlanner(key,s).assignments,[a]);
 });
 test('reject stale local edits, malformed backup and invalid local data',()=>{
  const s=store(),before=localPlanner(key,s);

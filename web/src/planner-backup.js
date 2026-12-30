@@ -44,3 +44,13 @@ export function restorePlanner(key,cloud,expected,storage=globalThis.localStorag
   throw Error('Restore failed. The previous planner was retained.');
  }
 }
+
+export function previousPlanner(key,storage=globalThis.localStorage){
+ keys(key);
+ const raw=JSON.parse(storage.getItem(key+':before-cloud-restore')??'null');
+ if(raw===null)return null;
+ if(!Array.isArray(raw)||raw.length!==2||raw.some(value=>value!==null&&typeof value!=='string'))
+  throw Error('Invalid local recovery copy.');
+ const clean=validatePlanner(key,JSON.parse(raw[0]??'[]'),JSON.parse(raw[1]??'[]'));
+ return {...clean,revision:0,hasBackup:true};
+}

@@ -1,11 +1,14 @@
 import React,{useState} from 'react';
 import {CloudUpload,CloudDownload,RefreshCw} from 'lucide-react';
-import {checkedCloud,localPlanner,restorePlanner} from './planner-backup.js';
+import {checkedCloud,localPlanner,restorePlanner,previousPlanner} from './planner-backup.js';
 const endpoint='/me/planner-backup';
 const count=value=>value.assignments.length+' assignments · '+value.goals.length+' goals';
 export default function PlannerBackup({assignmentKey,call}){
  const [cloud,setCloud]=useState(null),[busy,setBusy]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [recoverable,setRecoverable]=useState(()=>{
+  try{return Boolean(previousPlanner(assignmentKey));}catch{return false;}
+ });
  async function run(work){
   if(busy)return;
   setBusy(true);setError('');setNotice('');
@@ -28,7 +31,18 @@ export default function PlannerBackup({assignmentKey,call}){
    const local=localPlanner(assignmentKey);
    if(!window.confirm('Replace '+count(local)+' on this browser with '+count(cloud)+' from the cloud?'))return;
    restorePlanner(assignmentKey,cloud,local);
+   setRecoverable(true);
    setNotice('Planner restored. Open Assignment Tracker or Study Planner to see the changes.');
+  });
+ }
+ function recover(){
+  return run(async()=>{
+   const previous=previousPlanner(assignmentKey);
+   if(!previous)throw Error('No previous device copy is available.');
+   const local=localPlanner(assignmentKey);
+   if(!window.confirm('Replace '+count(local)+' with the previous device copy ('+count(previous)+')? Your cloud copy is unchanged.'))return;
+   restorePlanner(assignmentKey,previous,local);
+   setNotice('Previous device copy restored. The cloud copy is unchanged.');
   });
  }
  function clear(){
@@ -47,6 +61,7 @@ export default function PlannerBackup({assignmentKey,call}){
    <button className="wc-primary" disabled={busy||!cloud} type="button" onClick={backup}><CloudUpload size={15}/> Save to cloud</button>
    <button className="wc-outline" disabled={busy||!cloud?.hasBackup} type="button" onClick={restore}><CloudDownload size={15}/> Restore to this device</button>
    <button className="wc-outline dangerous" disabled={busy||!cloud?.hasBackup} type="button" onClick={clear}>Clear cloud backup</button>
+   {recoverable&&<button className="wc-outline" disabled={busy} type="button" onClick={recover}>Restore previous device copy</button>}
   </div>
   {busy&&<p role="status">Working…</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  </section>;

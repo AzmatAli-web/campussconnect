@@ -57,6 +57,19 @@ class PlannerSnapshot {
   static Future<PlannerSnapshot> read(String account) async {
     final prefs=await SharedPreferences.getInstance();await prefs.reload();
     final raw=[prefs.getString('assignments:$account'),prefs.getString('study-goals:$account')];
+    return _fromLocal(raw);
+  }
+  static Future<PlannerSnapshot?> previous(String account) async {
+    final prefs=await SharedPreferences.getInstance();await prefs.reload();
+    final stored=prefs.getString('planner-before-cloud-restore:$account');
+    if(stored==null)return null;
+    final decoded=jsonDecode(stored);
+    if(decoded is! List||decoded.length!=2||decoded.any((value)=>value!=null&&value is! String)){
+      throw const FormatException('Invalid local recovery copy.');
+    }
+    return _fromLocal(decoded.cast<String?>());
+  }
+  static PlannerSnapshot _fromLocal(List<String?> raw){
     final assignments=[for(final row in asJsonList(jsonDecode(raw[0]??'[]'))) _assignmentWire(Assignment.fromJson(row))];
     final goals=[for(final row in asJsonList(jsonDecode(raw[1]??'[]'))) _goalWire(StudyGoal.fromJson(row))];
     _validateRows(assignments,goals);

@@ -144,6 +144,11 @@ test('student planner backup is private and revision-checked across devices',asy
  assert.equal(mine.body.data.revision,1);assert.match(mine.headers['cache-control'],/no-store/);
  const other=await request(app).get(path).set(second);
  assert.equal(other.body.data.hasBackup,false);assert.deepEqual(other.body.data.assignments,[]);
+ const staff=await User.create(person('fixture-planner-staff',['staff']));
+ try{
+  assert.equal((await request(app).get(path).set(auth('fixture-planner-staff'))).status,403);
+  assert.equal((await request(app).post(path).set(auth('fixture-planner-staff')).send(body)).status,403);
+ }finally{await User.deleteOne({_id:staff._id});}
  const injection=await request(app).post(path).set(second).send({...body,userId:students[0]._id});
  assert.equal(injection.status,422);
  assert.equal((await request(app).get(path)).status,401);

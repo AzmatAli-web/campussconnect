@@ -21,6 +21,10 @@ void main(){
   expect(prefs.getString('assignments:other'),'[]');
   expect(jsonDecode(prefs.getString('planner-before-cloud-restore:$account')!),[null,null]);
   await expectLater(cloud.restore(account,before),throwsStateError);
+  final previous=await PlannerSnapshot.previous(account);
+  await previous!.restore(account,next);
+  expect((await PlannerSnapshot.read(account)).assignments,isEmpty);
+  expect((await PlannerSnapshot.previous(account))!.assignments,[a]);
  });
  test('reject invalid dates and revisions before local changes',(){
   expect(()=>PlannerSnapshot.fromCloud({'revision':-1,'hasBackup':true,'assignments':[a],'goals':[g]}),throwsFormatException);

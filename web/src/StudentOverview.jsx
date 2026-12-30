@@ -95,9 +95,9 @@ export default function StudentOverview({data,profile,choose,call,assignmentKey,
  }
  return <div className="cc-home campus-enter">
   <section className="cc-welcome"><CampusScene now={now}/>
-   <div><span><CalendarDays size={16}/>{dateFormat.format(now)}</span>
+   <div><div className="cc-welcome-kicker"><span className="cc-eyebrow">STUDENT WORKSPACE</span><span><CalendarDays size={14}/>{dateFormat.format(now)}</span></div>
     <h2>Welcome back{firstName?', '+firstName:''}!</h2>
-    <p className="cc-priority">{summary}</p>
+    <p className="cc-priority"><span className="cc-priority-dot" aria-hidden="true"/>{summary}</p>
     <div className="cc-today-actions">
      <button onClick={go('calendar')}>View calendar <ArrowRight size={17}/></button>
      <DeadlineDialog storageKey={assignmentKey} onSave={(rows,title)=>{setAdded(title);setAssignments(rows);setSaveError(false);}}/>

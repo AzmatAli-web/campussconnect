@@ -1,0 +1,51 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+import {createServer} from 'vite';
+
+test('Studio web refresh keeps the timetable compact and usable across screen sizes', async t=>{
+ const server=await createServer({root:fileURLToPath(new URL('../../',import.meta.url)),envFile:false,
+  server:{host:'127.0.0.1',port:0,hmr:false}});
+ t.after(()=>server.close());
+ await server.listen();
+ const origin='http://127.0.0.1:'+server.httpServer.address().port;
+ const browser=await chromium.launch(process.env.CAMPUS_BROWSER_EXECUTABLE?
+  {executablePath:process.env.CAMPUS_BROWSER_EXECUTABLE}:{});
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:1360,height:844},reducedMotion:'reduce'});
+ const errors=[];
+ page.on('pageerror',err=>errors.push(err.message));
+ await page.goto(origin+'/?demo=1');
+ await page.locator('.cc-welcome').waitFor();
+ const overflow=()=>page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);
+ assert.equal(await overflow(),false,'desktop dashboard should fit viewport');
+ await page.getByRole('navigation',{name:'Campus workspace'}).getByRole('button',{name:'Timetable',exact:true}).click();
+ const grid=page.locator('.tt-schedule.is-grid');
+ await grid.waitFor();
+ const band=await grid.evaluate(el=>parseFloat(getComputedStyle(el.querySelector('.tt-axis span')).height));
+ assert.ok(band>=45&&band<=60,'weekly hour band should remain compact, got '+band);
+ const view=page.getByRole('group',{name:'Timetable view'});
+ await view.getByRole('button',{name:'List',exact:true}).click();
+ await page.locator('.tt-schedule.is-list').waitFor();
+ assert.equal(await view.getByRole('button',{name:'List',exact:true}).getAttribute('aria-pressed'),'true');
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await view.getByRole('button',{name:'List',exact:true}).getAttribute('aria-pressed'),'true');
+ assert.equal(await view.getByRole('button',{name:'List',exact:true}).isVisible(),true);
+ assert.equal(await overflow(),false,'mobile timetable should fit viewport');
+ await view.getByRole('button',{name:'Full week',exact:true}).click();
+ await page.locator('.tt-schedule[data-view="week"]').waitFor();
+ await view.getByRole('button',{name:'List',exact:true}).click();
+ await page.locator('.tt-schedule[data-view="list"]').waitFor();
+ await page.locator('.tt-lesson').first().click();
+ await page.getByRole('dialog').waitFor();
+ await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Campus menu'}).click();
+ await page.getByRole('navigation',{name:'Campus workspace'}).getByRole('button',{name:'Overview',exact:true}).click();
+ await page.locator('.cc-welcome').waitFor();
+ assert.equal(await overflow(),false,'mobile dashboard should fit viewport');
+ await page.getByRole('button',{name:'Ask AI about campus or coursework'}).click();
+ await page.getByRole('dialog',{name:'Ask AI'}).waitFor();
+ await page.getByLabel('Close chat').click();
+ assert.deepEqual(errors,[]);
+});

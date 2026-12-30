@@ -23,6 +23,7 @@ import './complaints.css';
 import './fees.css';
 import './student-web.css';
 import './campus-ui.css';
+import './web-refresh.css';
 
 // Feature tabs are split into on-demand JS chunks so Student login does not
 // download Staff/Admin or resource-management interfaces unnecessarily.

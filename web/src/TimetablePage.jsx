@@ -40,10 +40,11 @@ function Schedule({slots,view,now,today,archive,busy}){
  return <>
   <div className="tt-meta">
    <div><CalendarDays size={16}/><strong>{dateLabel(week[0].date)} – {dateLabel(week[6].date)}</strong>
-    <span>{slots.length} {slots.length===1?'class':'classes'} · {courses} {courses===1?'course':'courses'} · {Math.floor(total/60)}h{total%60?' '+total%60+'m':''}</span>
+    <span className="tt-statline"><b>{slots.length}</b> {slots.length===1?'class':'classes'} <i aria-hidden="true"/> <b>{courses}</b> {courses===1?'course':'courses'} <i aria-hidden="true"/> <b>{Math.floor(total/60)}h{total%60?' '+total%60+'m':''}</b> scheduled</span>
    </div>
    {slots.length>0&&<button type="button" onClick={exportWeek}><Download size={15}/>Export this week</button>}
   </div>
+  {view==='week'&&layout.compact&&<p className="tt-compact-note"><Info size={15}/> Showing a compact agenda so overlapping, very short or long-span classes remain readable.</p>}
   {view==='today'&&<div className="tt-today">
     <h3>Today · {days[today.day]}</h3>
     {today.current&&<p>In progress · {today.current.courseTitle} · Ends {today.current.endTime} PKT</p>}
@@ -51,7 +52,7 @@ function Schedule({slots,view,now,today,archive,busy}){
     {!today.next&&today.classes.length>0&&<p>No more classes start today.</p>}
     {!today.classes.length&&<p>No classes scheduled for this group today.</p>}
    </div>}
-  <div key={view} className={'tt-schedule '+(grid?'is-grid':'is-list')} style={{'--days':columns.length,'--rows':hours.length}}>
+  <div key={view} data-view={view} className={'tt-schedule '+(grid?'is-grid':'is-list')} style={{'--days':columns.length,'--rows':hours.length}}>
    {grid&&<div className="tt-axis" aria-hidden="true"><b>PKT</b>
     <div>{hours.map(hour=><span key={hour}>{hour}</span>)}</div>
    </div>}
@@ -95,15 +96,7 @@ export default function TimetablePage({profile,call,act,busy,preferenceKey}){
  const [loading,setLoading]=useState(true);
  const [groupError,setGroupError]=useState('');
  const [form,setForm]=useState(initialForm);
- const [preferredView,setView]=useState('week');
- const page=React.useRef();
- const [narrow,setNarrow]=useState(false);
- useEffect(()=>{
-  const observer=new ResizeObserver(([entry])=>setNarrow(entry.contentRect.width<740));
-  observer.observe(page.current);
-  return ()=>observer.disconnect();
- },[]);
- const view=narrow&&preferredView==='list'?'week':preferredView;
+ const [view,setView]=useState('week');
  const [now,setNow]=useState(Date.now);
  const chosen=chooseTimetableGroup(groups,preferred);
  const selected=chosen?groupId(chosen):'';
@@ -178,9 +171,9 @@ export default function TimetablePage({profile,call,act,busy,preferenceKey}){
     {method:'POST',body:{}}),'Class archived.');
   if(saved)await reloadSchedule();
  }
- return <div ref={page} className="tt-page">
+ return <div className="tt-page">
   <div className="tt-bar">
-   <div><h2>Class timetable</h2></div>
+   <div><span className="tt-eyebrow">ACADEMICS / SCHEDULE</span><h2>Class timetable</h2><p className="tt-subtitle">Your week, at a glance.</p></div>
    {groups.length>0&&<div className="tt-options">
     <label><select aria-label="Available class group" value={selected} onChange={e=>selectGroup(e.target.value)}>
       {groups.map(g=><option key={groupId(g)} value={groupId(g)}>{label(g)}</option>)}
